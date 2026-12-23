@@ -15,6 +15,7 @@
     ]
   ],
   "random_scenarios": 20,
+  "default_heuristic": "MST",
   "scenarios": [
     {
       "scenario": 0,
@@ -176,11 +177,11 @@
     "streamlit": "1.67.0",
     "plotly": "6.3.0"
   },
-  "cost_map_speedup": 26.894581385019062,
-  "experiment_seconds": 782.5693804000039,
+  "cost_map_speedup": 25.18098284567003,
+  "experiment_seconds": 1091.894059400016,
   "source_sha256": {
-    "engine.py": "1268315dcd83654b5e02cc7071e45f6b74f3fc705b6422ba94a7be850d4fbbda",
-    "run_all.py": "be300b91a1d1fdcbf2729afd600cdff836b1b8a1482f9953301bace1e788fc93",
+    "engine.py": "69f9e6007ee821b662834b1af6601b795d1a3437a2c89d1eeefe2daf7de81f1f",
+    "run_all.py": "2decd08b9d623ea836c05859687635d1f4242c50b90aa35d69f8e8d766aaafd9",
     "oel_instance.py": "de4d21e8c28dc229fb94cc05eb20db27fd3e24b9c744edb3105bf5432ad217cd",
     "team.py": "faba323a7ae2a8aa83f5e9286773378bbdc65d0c218632d08583a3a41cce0501"
   },

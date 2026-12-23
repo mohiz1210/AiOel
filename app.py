@@ -8,7 +8,7 @@ import json
 import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
-from engine import ALGORITHMS, ROOT, TERRAINS, City, replay, search
+from engine import ALGORITHMS, DEFAULT_HEURISTIC, ROOT, TERRAINS, City, replay, search
 
 from rival import play_game
 from oel_dispatcher import propose_route, run_proposal
@@ -190,16 +190,13 @@ def delivery_scene(model, records, *, map_city, key, autoplay=False):
 
 
 choices = {
-    'A* (own heuristic)': ('A*', 'RTT'),
+    'A* (MST)': ('A*', DEFAULT_HEURISTIC),
     'A* (Manhattan farthest)': ('A*', 'Farthest'),
-    'A* (Manhattan nearest)': ('A*', 'Nearest'),
-    'Weighted A* (inadmissible)': ('A*', 'Weighted'),
-    'UCS': ('UCS', 'RTT'),
-    'BFS': ('BFS', 'RTT'),
-    'Greedy best-first': ('Greedy', 'RTT'),
-    'A* (NoTree ablation)': ('A*', 'NoTree'),
-    'Depth-limited search': ('DLS', 'RTT'),
-    'Iterative deepening': ('IDS', 'RTT'),
+    'UCS': ('UCS', DEFAULT_HEURISTIC),
+    'BFS': ('BFS', DEFAULT_HEURISTIC),
+    'Greedy best-first': ('Greedy', DEFAULT_HEURISTIC),
+    'Depth-limited search': ('DLS', DEFAULT_HEURISTIC),
+    'Iterative deepening': ('IDS', DEFAULT_HEURISTIC),
 }
 
 with planner:
@@ -209,8 +206,6 @@ with planner:
     stop_ids = list(range(1, len(city.stops) + 1))
     stops = st.multiselect('Parcels to deliver', stop_ids, default=stop_ids)
     phase = st.number_input('Departure phase', 0, city.rules.period-1, city.rules.start_phase)
-    if heuristic == 'Weighted':
-        st.caption('Weighted A* uses the benchmark weight of 4.')
     plan = st.button('Plan route', type='primary', width='stretch')
 
 config = dict(stops=stops, algorithm=algorithm, heuristic=heuristic, phase=phase)
@@ -245,6 +240,10 @@ with map_panel:
     else:
         scene(records, 0, '2D', route_city, key='rectangular_route_graph')
 
+manifest_path = ROOT / 'results' / 'manifest.json'
+manifest = json.loads(manifest_path.read_text(encoding='utf-8-sig')) if manifest_path.is_file() else {}
+recorded_heuristic = manifest.get('default_heuristic', 'RTT')
+
 with tab_plan:
     if records:
         st.subheader('Route results')
@@ -256,7 +255,7 @@ with tab_plan:
         ):
             col.metric(label, value)
     compare = st.expander('Compare searches')
-    experiments = st.expander('Recorded experiments')
+    experiments = st.expander(f'Recorded experiments ({recorded_heuristic})')
 
 with compare:
     chosen = st.multiselect('Algorithms to compare',ALGORITHMS,default=['A*','UCS','Greedy'])
@@ -273,8 +272,6 @@ with compare:
         st.caption(STAMP)
 
 with experiments:
-    manifest_path = ROOT / 'results' / 'manifest.json'
-    manifest = json.loads(manifest_path.read_text(encoding='utf-8-sig')) if manifest_path.is_file() else {}
     if (manifest.get('instance_id') == official['instance_id']
             and manifest.get('members') == [list(member) for member in MEMBERS]):
         for filename in ('algorithm_summary', 'heuristic_summary', 'memory_limits', 'twist_ablation'):
@@ -319,8 +316,7 @@ with tab_game:
         if saved_game and saved_game[0] == game_signature:
             game = saved_game[1]
             frames = game['frames']
-            stats = dict(result={'Won': 'win', 'Intercepted': 'loss'}.get(game['outcome'], 'draw'),
-                         why=game['outcome'], turns=len(frames)-1, cost=round(frames[-1]['cost'], 2),
+            stats = dict(outcome=game['outcome'], turns=len(frames)-1, cost=round(frames[-1]['cost'], 2),
                          slips=game['slips'])
             st.subheader('Match replay')
             metrics = st.columns([1.5, 1, 1, 1])

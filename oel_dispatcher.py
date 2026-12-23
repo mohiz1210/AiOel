@@ -2,7 +2,7 @@
 import json
 import os
 
-from engine import ALGORITHMS, HEURISTICS, City, search
+from engine import ALGORITHMS, DEFAULT_HEURISTIC, HEURISTICS, City, search
 
 
 def validate_proposal(proposal, city):
@@ -40,7 +40,7 @@ def propose_route(prompt, city, api_key):
     }
     instructions = (
         f'Valid stops are 1 through {len(city.stops)}. Valid phases are 0 through '
-        f'{city.rules.period - 1}. Default to all stops, A*, RTT and phase {city.rules.start_phase}. '
+        f'{city.rules.period - 1}. Default to all stops, A*, {DEFAULT_HEURISTIC} and phase {city.rules.start_phase}. '
         'Only call the tool for a supported route request. Never guess invalid IDs or phases. '
         'If the user requires a particular stop order or a different depot, do not call the tool.'
     )

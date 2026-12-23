@@ -16,7 +16,8 @@ from team import CMS_IDS, MEMBERS, STAMP
 
 ROOT = Path(__file__).resolve().parent
 ALGORITHMS = ['BFS', 'UCS', 'DLS', 'IDS', 'Greedy', 'A*']
-HEURISTICS = ['RTT', 'Nearest', 'Farthest', 'NoTree', 'Weighted']
+DEFAULT_HEURISTIC = 'MST'
+HEURISTICS = [DEFAULT_HEURISTIC, 'Nearest', 'Farthest', 'NoTree', 'Weighted']
 TERRAINS = ('road', 'grass', 'mud', 'ford')
 State = tuple[int, int, int, int]
 
@@ -173,7 +174,7 @@ class City:
                 yield (target[0], target[1], target[2], 0), move.base, (move, True)
 
     def prepare_heuristics(self):
-        """Handwritten reverse Dijkstra plus Prim on a relaxed terrain metric."""
+        """Precompute terrain distances and Prim MSTs over the courier and unvisited stops."""
         if self._heuristics is not None:
             return
         started = perf_counter()
@@ -195,39 +196,51 @@ class City:
                         dist[predecessor] = candidate
                         heappush(heap, (candidate, predecessor))
             distances.append(dist)
-        tables = {name: [] for name in ('RTT', 'Nearest', 'Farthest', 'NoTree')}
+        directed = np.asarray(distances)
+        stop_cells = [self.cell(stop) for stop in self.stops]
+        # Reversing a relaxed path changes only which endpoint is charged.
+        # This gives min(d(cell, stop), d(stop, cell)) without a second Dijkstra.
+        costs = np.asarray(self._flat_cost)
+        symmetric = directed + np.minimum(0.0, costs[None, :] - costs[stop_cells, None])
+        between_stops = directed[:, stop_cells]
+        stop_weights = np.minimum(between_stops, between_stops.T)
+        cells = np.arange(size)
+        rows, cols = np.divmod(cells, self.width)
+        stop_rows, stop_cols = np.asarray(self.stops).T
+        manhattan = (abs(rows - stop_rows[:, None]) + abs(cols - stop_cols[:, None])) * self.minimum_cost
+        tables = {name: [] for name in (DEFAULT_HEURISTIC, 'Nearest', 'Farthest', 'NoTree')}
         for mask in range(self.goal+1):
             remaining = [i for i in range(len(self.stops)) if not mask & (1 << i)]
             if not remaining:
                 for rows in tables.values():
                     rows.append([0.0] * size)
                 continue
-            attached = {remaining[0]}
-            tree = 0.0
-            while len(attached) < len(remaining):
-                weight, dest = min(
-                    (min(distances[j][self.cell(self.stops[i])], distances[i][self.cell(self.stops[j])]), j)
-                    for i in attached for j in remaining if j not in attached)
-                tree += weight
-                attached.add(dest)
-            nearest = [min(distances[i][c] for i in remaining) for c in range(size)]
-            tables['NoTree'].append(nearest)
-            tables['RTT'].append([v+tree for v in nearest])
-            manhattan = [[(abs(self.point(c)[0]-self.stops[i][0]) +
-                           abs(self.point(c)[1]-self.stops[i][1]))*self.minimum_cost
-                          for i in remaining] for c in range(size)]
-            tables['Nearest'].append([min(v) for v in manhattan])
-            tables['Farthest'].append([max(v) for v in manhattan])
+            # Start Prim at the courier cell. Each row is a separate tree,
+            # so multiple stops may attach directly to the courier.
+            best_edges = symmetric[remaining].T.copy()
+            edges = stop_weights[np.ix_(remaining, remaining)]
+            attached = np.zeros(best_edges.shape, dtype=bool)
+            tree = np.zeros(size)
+            for _ in remaining:
+                selected = best_edges.argmin(axis=1)
+                tree += best_edges[cells, selected]
+                attached[cells, selected] = True
+                np.minimum(best_edges, edges[selected], out=best_edges)
+                best_edges[attached] = math.inf
+            tables[DEFAULT_HEURISTIC].append(tree.tolist())
+            tables['NoTree'].append(directed[remaining].min(axis=0).tolist())
+            tables['Nearest'].append(manhattan[remaining].min(axis=0).tolist())
+            tables['Farthest'].append(manhattan[remaining].max(axis=0).tolist())
         self._heuristics = tables
         self.precompute_ms = (perf_counter()-started)*1000
 
-    def estimate(self, state, heuristic='RTT'):
+    def estimate(self, state, heuristic=DEFAULT_HEURISTIC):
         self.prepare_heuristics()
         cell, mask, _, _ = state
         if heuristic == 'Zero':
             return 0.0
         if heuristic == 'Weighted':
-            return 4.0*self._heuristics['RTT'][mask][cell]
+            return 4.0*self._heuristics[DEFAULT_HEURISTIC][mask][cell]
         return self._heuristics[heuristic][mask][cell]
 
     def to_dict(self):
@@ -262,7 +275,7 @@ class Node:
     action: tuple[Move, bool] | None
 
 
-def search(city, algorithm='A*', heuristic='RTT', *, depth_limit=200,
+def search(city, algorithm='A*', heuristic=DEFAULT_HEURISTIC, *, depth_limit=200,
            max_expansions=150000, memory_mb=128.0, time_limit=20.0, initial=None):
     """Trace peak Python allocations made by search, excluding shared model setup.
 

@@ -2638,15 +2638,15 @@
       {
         "step": 10,
         "state": [
-          425,
+          389,
           0,
           4,
           0
         ],
-        "cost": 51.0,
-        "action": "S",
+        "cost": 48.0,
+        "action": "W",
         "cells": [
-          425
+          389
         ]
       },
       {
@@ -2657,8 +2657,8 @@
           5,
           0
         ],
-        "cost": 53.0,
-        "action": "N + drift",
+        "cost": 50.0,
+        "action": "E + drift",
         "cells": [
           390,
           389
@@ -2672,7 +2672,7 @@
           0,
           0
         ],
-        "cost": 54.0,
+        "cost": 51.0,
         "action": "S",
         "cells": [
           424
@@ -2686,7 +2686,7 @@
           1,
           0
         ],
-        "cost": 55.0,
+        "cost": 52.0,
         "action": "S",
         "cells": [
           459
@@ -2700,7 +2700,7 @@
           2,
           0
         ],
-        "cost": 59.0,
+        "cost": 56.0,
         "action": "S",
         "cells": [
           494
@@ -2714,7 +2714,7 @@
           3,
           0
         ],
-        "cost": 67.0,
+        "cost": 64.0,
         "action": "S + drift",
         "cells": [
           529,
@@ -2729,7 +2729,7 @@
           4,
           0
         ],
-        "cost": 71.0,
+        "cost": 68.0,
         "action": "S",
         "cells": [
           529
@@ -2743,7 +2743,7 @@
           5,
           0
         ],
-        "cost": 79.0,
+        "cost": 76.0,
         "action": "E + drift",
         "cells": [
           530,
@@ -2758,7 +2758,7 @@
           0,
           0
         ],
-        "cost": 83.0,
+        "cost": 80.0,
         "action": "E",
         "cells": [
           530
@@ -2772,7 +2772,7 @@
           1,
           0
         ],
-        "cost": 85.0,
+        "cost": 82.0,
         "action": "E + drift",
         "cells": [
           531,
@@ -2787,7 +2787,7 @@
           2,
           0
         ],
-        "cost": 89.0,
+        "cost": 86.0,
         "action": "E",
         "cells": [
           533
@@ -2796,16 +2796,15 @@
       {
         "step": 21,
         "state": [
-          499,
+          533,
           0,
           3,
           0
         ],
-        "cost": 100.0,
-        "action": "E + drift",
+        "cost": 87.0,
+        "action": "WAIT",
         "cells": [
-          534,
-          499
+          533
         ]
       },
       {
@@ -2816,8 +2815,8 @@
           4,
           0
         ],
-        "cost": 104.0,
-        "action": "S",
+        "cost": 91.0,
+        "action": "E",
         "cells": [
           534
         ]
@@ -2830,7 +2829,7 @@
           5,
           0
         ],
-        "cost": 109.0,
+        "cost": 96.0,
         "action": "E + drift",
         "cells": [
           535,
@@ -2845,7 +2844,7 @@
           0,
           0
         ],
-        "cost": 110.0,
+        "cost": 97.0,
         "action": "E",
         "cells": [
           535
@@ -2859,7 +2858,7 @@
           1,
           0
         ],
-        "cost": 115.0,
+        "cost": 102.0,
         "action": "S + drift",
         "cells": [
           570,
@@ -2874,7 +2873,7 @@
           2,
           0
         ],
-        "cost": 116.0,
+        "cost": 103.0,
         "action": "E",
         "cells": [
           572
@@ -2888,7 +2887,7 @@
           3,
           0
         ],
-        "cost": 121.0,
+        "cost": 108.0,
         "action": "S + drift",
         "cells": [
           607,
@@ -2903,7 +2902,7 @@
           4,
           0
         ],
-        "cost": 125.0,
+        "cost": 112.0,
         "action": "S",
         "cells": [
           607
@@ -2917,7 +2916,7 @@
           5,
           0
         ],
-        "cost": 126.0,
+        "cost": 113.0,
         "action": "S",
         "cells": [
           642
@@ -2926,200 +2925,112 @@
       {
         "step": 30,
         "state": [
-          677,
+          643,
           0,
           0,
           0
         ],
-        "cost": 133.0,
-        "action": "S",
+        "cost": 117.0,
+        "action": "E",
         "cells": [
-          677
+          643
         ]
       },
       {
         "step": 31,
         "state": [
-          713,
+          679,
           0,
           1,
           0
         ],
-        "cost": 135.0,
+        "cost": 119.0,
         "action": "S + drift",
         "cells": [
-          712,
-          713
+          678,
+          679
         ]
       },
       {
         "step": 32,
         "state": [
-          748,
+          680,
           0,
           2,
           0
         ],
-        "cost": 136.0,
-        "action": "S",
+        "cost": 126.0,
+        "action": "E",
         "cells": [
-          748
+          680
         ]
       },
       {
         "step": 33,
         "state": [
-          748,
-          1,
+          681,
+          0,
           3,
           0
         ],
-        "cost": 144.0,
-        "action": "S + drift",
-        "cells": [
-          783,
-          748
-        ]
-      },
-      {
-        "step": 34,
-        "state": [
-          713,
-          1,
-          4,
-          0
-        ],
-        "cost": 145.0,
-        "action": "N",
-        "cells": [
-          713
-        ]
-      },
-      {
-        "step": 35,
-        "state": [
-          677,
-          1,
-          5,
-          0
-        ],
-        "cost": 153.0,
-        "action": "N + drift",
-        "cells": [
-          678,
-          677
-        ]
-      },
-      {
-        "step": 36,
-        "state": [
-          678,
-          1,
-          0,
-          0
-        ],
-        "cost": 154.0,
-        "action": "E",
-        "cells": [
-          678
-        ]
-      },
-      {
-        "step": 37,
-        "state": [
-          680,
-          1,
-          1,
-          0
-        ],
-        "cost": 162.0,
-        "action": "E + drift",
-        "cells": [
-          679,
-          680
-        ]
-      },
-      {
-        "step": 38,
-        "state": [
-          681,
-          1,
-          2,
-          0
-        ],
-        "cost": 169.0,
+        "cost": 133.0,
         "action": "E",
         "cells": [
           681
         ]
       },
       {
-        "step": 39,
+        "step": 34,
         "state": [
-          647,
-          1,
-          3,
-          0
-        ],
-        "cost": 180.0,
-        "action": "E + drift",
-        "cells": [
           682,
-          647
-        ]
-      },
-      {
-        "step": 40,
-        "state": [
-          648,
-          1,
+          0,
           4,
           0
         ],
-        "cost": 187.0,
+        "cost": 137.0,
         "action": "E",
         "cells": [
-          648
+          682
         ]
       },
       {
-        "step": 41,
+        "step": 35,
         "state": [
-          648,
-          1,
+          682,
+          0,
           5,
           0
         ],
-        "cost": 198.0,
+        "cost": 145.0,
         "action": "E + drift",
         "cells": [
-          649,
-          648
+          683,
+          682
         ]
       },
       {
-        "step": 42,
+        "step": 36,
         "state": [
           683,
-          1,
+          0,
           0,
           0
         ],
-        "cost": 202.0,
-        "action": "S",
+        "cost": 149.0,
+        "action": "E",
         "cells": [
           683
         ]
       },
       {
-        "step": 43,
+        "step": 37,
         "state": [
           719,
-          1,
+          0,
           1,
           0
         ],
-        "cost": 207.0,
+        "cost": 154.0,
         "action": "S + drift",
         "cells": [
           718,
@@ -3127,86 +3038,518 @@
         ]
       },
       {
-        "step": 44,
+        "step": 38,
         "state": [
-          720,
-          1,
+          719,
+          0,
           2,
           0
         ],
-        "cost": 211.0,
-        "action": "E",
+        "cost": 155.0,
+        "action": "WAIT",
         "cells": [
-          720
+          719
+        ]
+      },
+      {
+        "step": 39,
+        "state": [
+          719,
+          0,
+          3,
+          0
+        ],
+        "cost": 160.0,
+        "action": "S + drift",
+        "cells": [
+          754,
+          719
+        ]
+      },
+      {
+        "step": 40,
+        "state": [
+          754,
+          0,
+          4,
+          0
+        ],
+        "cost": 164.0,
+        "action": "S",
+        "cells": [
+          754
+        ]
+      },
+      {
+        "step": 41,
+        "state": [
+          789,
+          0,
+          5,
+          0
+        ],
+        "cost": 168.0,
+        "action": "S",
+        "cells": [
+          789
+        ]
+      },
+      {
+        "step": 42,
+        "state": [
+          824,
+          0,
+          0,
+          0
+        ],
+        "cost": 169.0,
+        "action": "S",
+        "cells": [
+          824
+        ]
+      },
+      {
+        "step": 43,
+        "state": [
+          824,
+          0,
+          1,
+          0
+        ],
+        "cost": 174.0,
+        "action": "W + drift",
+        "cells": [
+          823,
+          824
+        ]
+      },
+      {
+        "step": 44,
+        "state": [
+          823,
+          0,
+          2,
+          0
+        ],
+        "cost": 178.0,
+        "action": "W",
+        "cells": [
+          823
         ]
       },
       {
         "step": 45,
         "state": [
-          686,
-          1,
+          823,
+          0,
           3,
           0
         ],
-        "cost": 219.0,
-        "action": "E + drift",
+        "cost": 189.0,
+        "action": "S + drift",
         "cells": [
-          721,
-          686
+          858,
+          823
         ]
       },
       {
         "step": 46,
         "state": [
-          651,
-          1,
+          822,
+          0,
           4,
           0
         ],
-        "cost": 220.0,
-        "action": "N",
+        "cost": 196.0,
+        "action": "W",
         "cells": [
-          651
+          822
         ]
       },
       {
         "step": 47,
+        "state": [
+          822,
+          0,
+          5,
+          0
+        ],
+        "cost": 207.0,
+        "action": "E + drift",
+        "cells": [
+          823,
+          822
+        ]
+      },
+      {
+        "step": 48,
+        "state": [
+          822,
+          0,
+          0,
+          0
+        ],
+        "cost": 208.0,
+        "action": "WAIT",
+        "cells": [
+          822
+        ]
+      },
+      {
+        "step": 49,
+        "state": [
+          822,
+          0,
+          1,
+          0
+        ],
+        "cost": 219.0,
+        "action": "W + drift",
+        "cells": [
+          821,
+          822
+        ]
+      },
+      {
+        "step": 50,
+        "state": [
+          822,
+          0,
+          2,
+          0
+        ],
+        "cost": 220.0,
+        "action": "WAIT",
+        "cells": [
+          822
+        ]
+      },
+      {
+        "step": 51,
+        "state": [
+          822,
+          0,
+          3,
+          0
+        ],
+        "cost": 228.0,
+        "action": "S + drift",
+        "cells": [
+          857,
+          822
+        ]
+      },
+      {
+        "step": 52,
+        "state": [
+          787,
+          0,
+          4,
+          0
+        ],
+        "cost": 232.0,
+        "action": "N",
+        "cells": [
+          787
+        ]
+      },
+      {
+        "step": 53,
+        "state": [
+          785,
+          0,
+          5,
+          0
+        ],
+        "cost": 240.0,
+        "action": "W + drift",
+        "cells": [
+          786,
+          785
+        ]
+      },
+      {
+        "step": 54,
+        "state": [
+          784,
+          0,
+          0,
+          0
+        ],
+        "cost": 249.0,
+        "action": "W",
+        "cells": [
+          784
+        ]
+      },
+      {
+        "step": 55,
+        "state": [
+          784,
+          1,
+          1,
+          0
+        ],
+        "cost": 265.0,
+        "action": "W + drift",
+        "cells": [
+          783,
+          784
+        ]
+      },
+      {
+        "step": 56,
+        "state": [
+          785,
+          1,
+          2,
+          0
+        ],
+        "cost": 272.0,
+        "action": "E",
+        "cells": [
+          785
+        ]
+      },
+      {
+        "step": 57,
+        "state": [
+          786,
+          1,
+          3,
+          0
+        ],
+        "cost": 273.0,
+        "action": "E",
+        "cells": [
+          786
+        ]
+      },
+      {
+        "step": 58,
+        "state": [
+          787,
+          1,
+          4,
+          0
+        ],
+        "cost": 277.0,
+        "action": "E",
+        "cells": [
+          787
+        ]
+      },
+      {
+        "step": 59,
+        "state": [
+          821,
+          1,
+          5,
+          0
+        ],
+        "cost": 288.0,
+        "action": "S + drift",
+        "cells": [
+          822,
+          821
+        ]
+      },
+      {
+        "step": 60,
+        "state": [
+          822,
+          1,
+          0,
+          0
+        ],
+        "cost": 295.0,
+        "action": "E",
+        "cells": [
+          822
+        ]
+      },
+      {
+        "step": 61,
+        "state": [
+          824,
+          1,
+          1,
+          0
+        ],
+        "cost": 300.0,
+        "action": "E + drift",
+        "cells": [
+          823,
+          824
+        ]
+      },
+      {
+        "step": 62,
+        "state": [
+          789,
+          1,
+          2,
+          0
+        ],
+        "cost": 304.0,
+        "action": "N",
+        "cells": [
+          789
+        ]
+      },
+      {
+        "step": 63,
+        "state": [
+          789,
+          1,
+          3,
+          0
+        ],
+        "cost": 309.0,
+        "action": "S + drift",
+        "cells": [
+          824,
+          789
+        ]
+      },
+      {
+        "step": 64,
+        "state": [
+          754,
+          1,
+          4,
+          0
+        ],
+        "cost": 313.0,
+        "action": "N",
+        "cells": [
+          754
+        ]
+      },
+      {
+        "step": 65,
+        "state": [
+          789,
+          1,
+          5,
+          0
+        ],
+        "cost": 317.0,
+        "action": "S",
+        "cells": [
+          789
+        ]
+      },
+      {
+        "step": 66,
+        "state": [
+          754,
+          1,
+          0,
+          0
+        ],
+        "cost": 321.0,
+        "action": "N",
+        "cells": [
+          754
+        ]
+      },
+      {
+        "step": 67,
+        "state": [
+          720,
+          1,
+          1,
+          0
+        ],
+        "cost": 326.0,
+        "action": "N + drift",
+        "cells": [
+          719,
+          720
+        ]
+      },
+      {
+        "step": 68,
+        "state": [
+          721,
+          1,
+          2,
+          0
+        ],
+        "cost": 330.0,
+        "action": "E",
+        "cells": [
+          721
+        ]
+      },
+      {
+        "step": 69,
+        "state": [
+          687,
+          1,
+          3,
+          0
+        ],
+        "cost": 338.0,
+        "action": "E + drift",
+        "cells": [
+          722,
+          687
+        ]
+      },
+      {
+        "step": 70,
+        "state": [
+          687,
+          1,
+          4,
+          0
+        ],
+        "cost": 339.0,
+        "action": "WAIT",
+        "cells": [
+          687
+        ]
+      },
+      {
+        "step": 71,
         "state": [
           651,
           3,
           5,
           0
         ],
-        "cost": 222.0,
-        "action": "E + drift",
+        "cost": 341.0,
+        "action": "N + drift",
         "cells": [
           652,
           651
         ]
       },
       {
-        "step": 48,
+        "step": 72,
         "state": [
           686,
           3,
           0,
           0
         ],
-        "cost": 226.0,
+        "cost": 345.0,
         "action": "S",
         "cells": [
           686
         ]
       },
       {
-        "step": 49,
+        "step": 73,
         "state": [
           722,
           3,
           1,
           0
         ],
-        "cost": 231.0,
+        "cost": 350.0,
         "action": "S + drift",
         "cells": [
           721,
@@ -3214,84 +3557,84 @@
         ]
       },
       {
-        "step": 50,
+        "step": 74,
         "state": [
           721,
           3,
           2,
           0
         ],
-        "cost": 235.0,
+        "cost": 354.0,
         "action": "W",
         "cells": [
           721
         ]
       },
       {
-        "step": 51,
+        "step": 75,
         "state": [
           720,
           3,
           3,
           0
         ],
-        "cost": 239.0,
+        "cost": 358.0,
         "action": "W",
         "cells": [
           720
         ]
       },
       {
-        "step": 52,
+        "step": 76,
         "state": [
           719,
           3,
           4,
           0
         ],
-        "cost": 240.0,
+        "cost": 359.0,
         "action": "W",
         "cells": [
           719
         ]
       },
       {
-        "step": 53,
+        "step": 77,
         "state": [
           754,
           3,
           5,
           0
         ],
-        "cost": 244.0,
+        "cost": 363.0,
         "action": "S",
         "cells": [
           754
         ]
       },
       {
-        "step": 54,
+        "step": 78,
         "state": [
           789,
           3,
           0,
           0
         ],
-        "cost": 248.0,
+        "cost": 367.0,
         "action": "S",
         "cells": [
           789
         ]
       },
       {
-        "step": 55,
+        "step": 79,
         "state": [
           825,
           3,
           1,
           0
         ],
-        "cost": 258.0,
+        "cost": 377.0,
         "action": "S + drift",
         "cells": [
           824,
@@ -3299,56 +3642,56 @@
         ]
       },
       {
-        "step": 56,
+        "step": 80,
         "state": [
           824,
           3,
           2,
           0
         ],
-        "cost": 259.0,
+        "cost": 378.0,
         "action": "W",
         "cells": [
           824
         ]
       },
       {
-        "step": 57,
+        "step": 81,
         "state": [
           823,
           3,
           3,
           0
         ],
-        "cost": 263.0,
+        "cost": 382.0,
         "action": "W",
         "cells": [
           823
         ]
       },
       {
-        "step": 58,
+        "step": 82,
         "state": [
           858,
           3,
           4,
           0
         ],
-        "cost": 270.0,
+        "cost": 389.0,
         "action": "S",
         "cells": [
           858
         ]
       },
       {
-        "step": 59,
+        "step": 83,
         "state": [
           892,
           3,
           5,
           0
         ],
-        "cost": 272.0,
+        "cost": 391.0,
         "action": "S + drift",
         "cells": [
           893,
@@ -3356,28 +3699,28 @@
         ]
       },
       {
-        "step": 60,
+        "step": 84,
         "state": [
           927,
           3,
           0,
           0
         ],
-        "cost": 279.0,
+        "cost": 398.0,
         "action": "S",
         "cells": [
           927
         ]
       },
       {
-        "step": 61,
+        "step": 85,
         "state": [
           963,
           3,
           1,
           0
         ],
-        "cost": 290.0,
+        "cost": 409.0,
         "action": "S + drift",
         "cells": [
           962,
@@ -3385,28 +3728,28 @@
         ]
       },
       {
-        "step": 62,
+        "step": 86,
         "state": [
           998,
           3,
           2,
           0
         ],
-        "cost": 294.0,
+        "cost": 413.0,
         "action": "S",
         "cells": [
           998
         ]
       },
       {
-        "step": 63,
+        "step": 87,
         "state": [
           998,
           3,
           3,
           0
         ],
-        "cost": 302.0,
+        "cost": 421.0,
         "action": "S + drift",
         "cells": [
           1033,
@@ -3414,28 +3757,28 @@
         ]
       },
       {
-        "step": 64,
+        "step": 88,
         "state": [
           1033,
           3,
           4,
           0
         ],
-        "cost": 306.0,
+        "cost": 425.0,
         "action": "S",
         "cells": [
           1033
         ]
       },
       {
-        "step": 65,
+        "step": 89,
         "state": [
           1031,
           3,
           5,
           0
         ],
-        "cost": 314.0,
+        "cost": 433.0,
         "action": "W + drift",
         "cells": [
           1032,
@@ -3443,28 +3786,28 @@
         ]
       },
       {
-        "step": 66,
+        "step": 90,
         "state": [
           1066,
           3,
           0,
           0
         ],
-        "cost": 318.0,
+        "cost": 437.0,
         "action": "S",
         "cells": [
           1066
         ]
       },
       {
-        "step": 67,
+        "step": 91,
         "state": [
           1066,
           3,
           1,
           0
         ],
-        "cost": 323.0,
+        "cost": 442.0,
         "action": "W + drift",
         "cells": [
           1065,
@@ -3472,56 +3815,56 @@
         ]
       },
       {
-        "step": 68,
+        "step": 92,
         "state": [
           1065,
           3,
           2,
           0
         ],
-        "cost": 324.0,
+        "cost": 443.0,
         "action": "W",
         "cells": [
           1065
         ]
       },
       {
-        "step": 69,
+        "step": 93,
         "state": [
           1064,
           3,
           3,
           0
         ],
-        "cost": 331.0,
+        "cost": 450.0,
         "action": "W",
         "cells": [
           1064
         ]
       },
       {
-        "step": 70,
+        "step": 94,
         "state": [
           1063,
           3,
           4,
           0
         ],
-        "cost": 340.0,
+        "cost": 459.0,
         "action": "W",
         "cells": [
           1063
         ]
       },
       {
-        "step": 71,
+        "step": 95,
         "state": [
           1027,
           11,
           5,
           0
         ],
-        "cost": 348.0,
+        "cost": 467.0,
         "action": "N + drift",
         "cells": [
           1028,
@@ -3529,28 +3872,28 @@
         ]
       },
       {
-        "step": 72,
+        "step": 96,
         "state": [
           1062,
           11,
           0,
           0
         ],
-        "cost": 349.0,
+        "cost": 468.0,
         "action": "S",
         "cells": [
           1062
         ]
       },
       {
-        "step": 73,
+        "step": 97,
         "state": [
           1062,
           11,
           1,
           0
         ],
-        "cost": 354.0,
+        "cost": 473.0,
         "action": "W + drift",
         "cells": [
           1061,
@@ -3558,56 +3901,56 @@
         ]
       },
       {
-        "step": 74,
+        "step": 98,
         "state": [
           1061,
           11,
           2,
           0
         ],
-        "cost": 358.0,
+        "cost": 477.0,
         "action": "W",
         "cells": [
           1061
         ]
       },
       {
-        "step": 75,
+        "step": 99,
         "state": [
           1060,
           11,
           3,
           0
         ],
-        "cost": 362.0,
+        "cost": 481.0,
         "action": "W",
         "cells": [
           1060
         ]
       },
       {
-        "step": 76,
+        "step": 100,
         "state": [
           1059,
           11,
           4,
           0
         ],
-        "cost": 363.0,
+        "cost": 482.0,
         "action": "W",
         "cells": [
           1059
         ]
       },
       {
-        "step": 77,
+        "step": 101,
         "state": [
           1057,
           11,
           5,
           0
         ],
-        "cost": 368.0,
+        "cost": 487.0,
         "action": "W + drift",
         "cells": [
           1058,
@@ -3615,28 +3958,28 @@
         ]
       },
       {
-        "step": 78,
+        "step": 102,
         "state": [
           1056,
           11,
           0,
           0
         ],
-        "cost": 372.0,
+        "cost": 491.0,
         "action": "W",
         "cells": [
           1056
         ]
       },
       {
-        "step": 79,
+        "step": 103,
         "state": [
           1056,
           11,
           1,
           0
         ],
-        "cost": 380.0,
+        "cost": 499.0,
         "action": "W + drift",
         "cells": [
           1055,
@@ -3644,28 +3987,28 @@
         ]
       },
       {
-        "step": 80,
+        "step": 104,
         "state": [
           1055,
           11,
           2,
           0
         ],
-        "cost": 384.0,
+        "cost": 503.0,
         "action": "W",
         "cells": [
           1055
         ]
       },
       {
-        "step": 81,
+        "step": 105,
         "state": [
           1019,
           11,
           3,
           0
         ],
-        "cost": 386.0,
+        "cost": 505.0,
         "action": "W + drift",
         "cells": [
           1054,
@@ -3673,28 +4016,28 @@
         ]
       },
       {
-        "step": 82,
+        "step": 106,
         "state": [
           1054,
           11,
           4,
           0
         ],
-        "cost": 387.0,
+        "cost": 506.0,
         "action": "S",
         "cells": [
           1054
         ]
       },
       {
-        "step": 83,
+        "step": 107,
         "state": [
           1088,
           11,
           5,
           0
         ],
-        "cost": 400.0,
+        "cost": 519.0,
         "action": "S + drift",
         "cells": [
           1089,
@@ -3702,28 +4045,28 @@
         ]
       },
       {
-        "step": 84,
+        "step": 108,
         "state": [
           1123,
           11,
           0,
           0
         ],
-        "cost": 401.0,
+        "cost": 520.0,
         "action": "S",
         "cells": [
           1123
         ]
       },
       {
-        "step": 85,
+        "step": 109,
         "state": [
           1123,
           15,
           1,
           0
         ],
-        "cost": 403.0,
+        "cost": 522.0,
         "action": "W + drift",
         "cells": [
           1122,
@@ -3791,15 +4134,15 @@
       {
         "step": 4,
         "state": [
-          215,
+          180,
           0,
           4,
           0
         ],
-        "cost": 10.0,
-        "action": "S",
+        "cost": 4.0,
+        "action": "WAIT",
         "cells": [
-          215
+          180
         ]
       },
       {
@@ -3811,7 +4154,7 @@
           0
         ],
         "cost": 11.0,
-        "action": "WAIT",
+        "action": "S",
         "cells": [
           215
         ]

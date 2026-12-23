@@ -1,4 +1,5 @@
 """Local alternating game with handwritten Minimax and Alpha-Beta."""
+from collections import deque
 from math import inf
 from random import Random
 from time import perf_counter
@@ -26,7 +27,7 @@ class RivalGame:
         gap=self.distance(cell,rival)
         safety=gap if self.kind=='chaser' else (self.distance(rival,target) if self.kind=='blocker'
                                                else .5*(gap+self.distance(rival,target)))
-        features=dict(progress=self.city.estimate(state,'RTT'),safety=min(8,safety),
+        features=dict(progress=self.city.estimate(state),safety=min(8,safety),
                       delivered=mask.bit_count(),mobility=len(self.city._adj[cell]))
         return sum(self.weights[key]*value for key,value in features.items())
 
@@ -43,8 +44,7 @@ class RivalGame:
                         for target,cost,action in self.city.successors(courier)
                         if inside(target[0]) and all(inside(c) for c in action[0].cells)]
             else:
-                result=[(courier,p,None,0,False) for p in (opponent,*self.city._adj[opponent]) if inside(p)]
-                if not result:result=[(courier,opponent,None,0,False)]
+                result=[(courier,p,None,0,False) for p in (opponent,*self.city._adj[opponent])]
             if prune:
                 result.sort(key=lambda child:self.evaluate(child[0],child[1]),reverse=courier_turn)
             return result
@@ -75,8 +75,35 @@ class RivalGame:
                     depth=depth,method='Alpha-Beta' if prune else 'Minimax',
                     runtime_ms=(perf_counter()-started)*1000)
 
-    def rival_reply(self,state,rival):
-        return min((rival,*self.city._adj[rival]),key=lambda p:(self.evaluate(state,p),p))
+    def walking_distances(self, target):
+        """Count moves to the target through free cells, including detours around walls."""
+        distances = {target: 0}
+        pending = deque([target])
+        while pending:
+            cell = pending.popleft()
+            for neighbor in self.city._adj[cell]:
+                if neighbor not in distances:
+                    distances[neighbor] = distances[cell] + 1
+                    pending.append(neighbor)
+        return distances
+
+    def rival_reply(self, state, rival):
+        courier, mask, _, _ = state
+        neighbors = self.city._adj[rival]
+        if courier == rival or not neighbors:
+            return rival
+        if courier in neighbors:
+            return courier
+        pursuit = self.walking_distances(courier)
+        if self.kind == 'chaser':
+            return min(neighbors, key=pursuit.__getitem__)
+
+        remaining = [self.city.cell(stop) for i, stop in enumerate(self.city.stops) if not mask & (1 << i)]
+        target = min(remaining, key=pursuit.__getitem__, default=courier)
+        delivery = self.walking_distances(target)
+        if self.kind == 'blocker' and rival != target:
+            return min(neighbors, key=lambda cell: (delivery[cell], pursuit[cell]))
+        return min(neighbors, key=lambda cell: (pursuit[cell], delivery[cell]))
 
 
 def play_game(city: City, *, seed: int, slip_probability: float, depth: int,

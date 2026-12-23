@@ -37,20 +37,17 @@ BFS uses a FIFO frontier and marks full states on insertion. UCS uses a min-heap
 
 BFS and IDS give a shallowest solution if allowed to finish under their standard conditions, not a cheapest route with nonuniform costs. UCS and A* with admissible heuristics return minimum-cost goals if allowed to finish. Weighted heuristic search sacrifices the A* guarantee. Time, expansion, depth, and actual traced-memory cutoffs have distinct statuses and do not imply the finite problem is unsolvable.
 
-## Terrain-relaxed tree heuristic RTT
+## Minimum spanning tree heuristic (MST)
 
-Remove forced wind and rush surcharges but keep all walls, cardinal edges, and positive base entry costs. For any physical cells a and b, let d(a,b) be the cheapest directed terrain-only path, obtained by our reverse Dijkstra implementation. It need not equal d(b,a) because edge cost is paid on entry. For undelivered set R, define the undirected weight w(i,j)=min(d(i,j),d(j,i)). Let T(R) be the MST weight of the complete graph on R, with T(empty)=T(singleton)=0. Define
+Remove forced wind and rush surcharges but keep walls, cardinal edges, and positive base entry costs. Let d(a,b) be the cheapest directed terrain-only path cost. The engine computes distances to each stop using reverse Dijkstra. Reversing a relaxed path changes only which endpoint cost is paid, so d(b,a) equals d(a,b) plus the entry cost of a minus the entry cost of b.
 
-    h_RTT(x,R) = 0 if R is empty,
-                 min_{r in R} d(x,r) + T(R) otherwise.
+For courier cell x and undelivered set R, build a complete undirected graph on x and R, with weight w(a,b) = min(d(a,b), d(b,a)). The heuristic is the weight of its minimum spanning tree, or zero when R is empty. Prim’s algorithm begins at x and can attach multiple stops directly to the courier.
 
-The tree weights need not be assumed to form a metric for the following argument.
+**Admissibility.** A feasible completion visits every remaining stop. Split it at first visits, starting from x. Each segment pays at least its relaxed directed cost and therefore at least its undirected edge weight. Those edges connect all required vertices in a path, whose cost bounds the MST from above.
 
-Admissibility: Expand any true route into individual physical entries. Every such entry pays at least its base cost even under the permit, and waits only add positive cost. The prefix to the first new stop costs at least min_r d(x,r). The chronological chain connecting the remaining first-visited stops costs at least the sum of their relaxed directed distances, which is at least the sum of the corresponding w edges. That chain is a spanning tree, so its weight is at least T(R). The two disjoint route portions prove h_RTT is a lower bound. Wind is not treated as a free two-cell shortcut: each of its entries is charged, which is essential to this proof.
+**Consistency.** Moving the courier can change several incident edges of the MST at once. Its estimate can drop by more than a single action costs. A* handles this by reopening a state when it finds a cheaper path. The benchmark records consistency violations for MST.
 
-Consistency: Consider one physical entry x->y with cost c at least its base entry. If y is not a newly delivered stop, the triangle inequality for directed shortest paths gives min_R d(x,r) <= c+min_R d(y,r), while the MST is unchanged. If y=a is newly delivered, attach a to an MST on R\{a} using the least directed outgoing relaxed distance from a; since w(a,r)<=d(a,r), this is a feasible tree and T(R)<=T(R\{a})+min_{r in R\{a}}d(a,r). Also min_R d(x,r)<=d(x,a)<=c. This proves the inequality, with the singleton case immediate. Compose the inequality over an intended entry plus a forced wind entry. WAIT leaves h unchanged and costs positively. Phase and permit do not appear in the lower bound; neither can reduce base costs. Therefore h(s)<=c(s,a)+h(s') for every model transition and h(goal)=0. The runner additionally checks this across every cell/mask/phase/permit combination in the official depot component.
-
-Baselines are min and max Manhattan distances to undelivered stops, multiplied by the cheapest base entry. Removing the tree term gives NoTree, the component ablation. Multiplying RTT by four is deliberately inadmissible. The repeated timings and measured cost gap are saved rather than hardcoded.
+Nearest and Farthest use Manhattan distance scaled by the minimum entry cost. NoTree uses the directed relaxed distance to the nearest remaining stop. Weighted A* uses four times the MST estimate and can give up optimality.
 
 ## Measurement scope and reproducibility
 

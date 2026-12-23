@@ -90,16 +90,28 @@ def test_admissible_search_and_heuristics_against_bellman_oracle(seed):
     c = City(rng.integers(0, 4, (2, 3)), (1, 3, 7, 8), (0, 0), ((0, 2), (1, 0)),
              Rules(start_phase=seed % 6))
     values = exact_values(c)
-    for heuristic in ('RTT', 'Nearest', 'Farthest', 'NoTree'):
+    for heuristic in ('MST', 'Nearest', 'Farthest', 'NoTree'):
         r = search(c, 'A*', heuristic)
         assert r['cost'] == values[c.initial]
         replay(c, r)
         for state, optimal in values.items():
             h = c.estimate(state, heuristic)
             assert h <= optimal + 1e-9
-            for target, cost, _ in c.successors(state):
-                assert h <= cost+c.estimate(target, heuristic)+1e-9
+            if heuristic != 'MST':
+                for target, cost, _ in c.successors(state):
+                    assert h <= cost+c.estimate(target, heuristic)+1e-9
     assert search(c, 'UCS')['cost'] == values[c.initial]
+
+
+def test_mst_can_connect_multiple_stops_directly_to_the_courier():
+    city = City(np.zeros((3, 3), dtype=int), (1, 3, 7, 8), (1, 1),
+                ((0, 1), (1, 0), (1, 2)), Rules(wind=False, rush=False, express=False))
+    # Three edges from the courier cost 3. Connecting the stops first and
+    # adding one courier edge would cost 5.
+    assert city.estimate(city.initial, 'MST') == 3
+    assert city.estimate(city.initial, 'NoTree') == 1
+    assert search(city)['heuristic'] == 'MST'
+    assert search(city)['cost'] == search(city, 'UCS')['cost'] == 5
 
 
 def test_real_budgets_and_cutoffs_are_distinct():

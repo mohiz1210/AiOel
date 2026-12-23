@@ -48,11 +48,11 @@ Coordinates are zero-based `(row, column)`. A search state stores the current ce
 
 The express permit is a **proposed third twist** that waives one action’s rush surcharge while retaining its base costs. It is disabled in the baseline and default app. Instructor approval and uniqueness are pending. The rival simulation uses the generated interceptor, 25% slip probability, and search depth 5. [Model and proof](docs/MODELLING.md) · [Third-twist proposal](docs/THIRD_TWIST_PROPOSAL.md)
 
-The six searches are implemented in `engine.py`. BFS and IDS prioritize shallow solutions, UCS orders by cost so far, DLS applies a depth bound, Greedy selects by the heuristic, and A* combines cost so far with the estimate to the goal. The main heuristic, **RTT**, combines a relaxed terrain distance to the first remaining stop with a minimum spanning tree over the remaining stops. The experiment also compares nearest, farthest, NoTree, and weighted RTT. [Search engine](engine.py)
+The six searches are implemented in `engine.py`. BFS and IDS prioritize shallow solutions, UCS orders by cost so far, DLS applies a depth bound, Greedy selects by the heuristic, and A* combines cost so far with the estimate to the goal. **MST** uses Prim’s algorithm on a graph containing the courier’s current cell and every undelivered stop. Edge weights are relaxed terrain travel costs. The dispatcher also defaults to MST. [Search engine](engine.py) · [Heuristic proof](docs/MODELLING.md)
 
 ## Recorded results
 
-See the per-run measurements for scenario zero and the weighted heuristic’s measured cost gap. [Algorithm measurements](results/algorithms.csv) · [Weighted example](results/inadmissible_example.json)
+The saved tables and IEEE report use fresh MST measurements for instance 79d1e83c and its 20 seeded perturbations. The report includes screenshots of the live route planner and rival replay. [Algorithm measurements](results/algorithms.csv) · [Weighted example](results/inadmissible_example.json)
 
 The benchmark covers the official map plus **20 CMS-seeded perturbations** on its obstacle topology. The primary comparison uses a 100,000-expansion cap, 15-second time cap, and 64 MiB traced allocation cap, with depth 160 for DLS and IDS. Cost averages include successful attempts and report their sample counts. Resource averages include bounded attempts. Traced peak allocations cover search and exclude shared model preparation. Timings include tracing overhead and can vary by machine. [Run manifest](results/manifest.json) · [Algorithm summary](results/algorithm_summary.csv) · [Heuristic summary](results/heuristic_summary.csv)
 

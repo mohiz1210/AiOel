@@ -2,11 +2,9 @@
 
 Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
 
-The instructor generator reproduces instance `79d1e83c` from the three CMS IDs in any order. All 17 engine tests passed, including independent small-graph cost checks, wind transitions, and search resource limits.
-
-- The benchmark recorded 126 algorithm attempts and 105 heuristic attempts on the base map and 20 seeded scenarios in 782.6 seconds.
-- A* and uniform-cost search both solved the base map at cost 263. A* expanded 1,393 states and uniform-cost search expanded 36,568.
-- Exhaustive consistency checks covered 609,216 transitions in 160,320 states for each admissible heuristic.
-- In scenario 0, weighted RTT cost 292 against the uniform-cost result of 263. The raw paired timings and memory-limit outcomes are recorded in the results.
-
-The benchmark enables wind drift. The assigned teleport-tunnel rule remains pending. The optional rush and express rules are off in the baseline and measured separately.
+- The generator reproduces instance `79d1e83c` from the three CMS IDs in any order.
+- The fresh benchmark recorded 126 algorithm attempts and 105 heuristic attempts across 21 scenarios in 1091.9 seconds.
+- On the base map, A* with MST and UCS both returned cost 263. A* expanded 2,483 states, and UCS expanded 36,568.
+- The MST consistency check evaluated 609,216 transitions over 160,320 states and recorded 32,928 violations. A* supports reopening states when a cheaper path is found.
+- In scenario 0, weighted MST cost 289 compared with UCS cost 263. The paired timing samples and memory-limit runs are in the results directory.
+- The screenshots show the running route planner and 3D rival replay. The benchmark uses wind drift. Teleport tunnels remain pending, and optional rush and express rules are disabled in the baseline.

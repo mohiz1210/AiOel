@@ -16,13 +16,13 @@ This mapping covers the active instance. Use `python run_all.py` to regenerate i
 | Part A2-A4 | PEAS for the implemented wind model, environment assumptions, a goal-based agent model, and a simulated reflex policy. See `docs/MODELLING.md`. |
 | Part B1 | Six from-scratch algorithms in `engine.py`; small-map routes and independent Bellman oracle tests. |
 | Part B2 | One `(position, mask, phase, permit)` search problem, positive costs, goal test, and complete intermediate-cell transitions. |
-| Part B3 | RTT definition, admissibility/consistency proof, exhaustive official finite-state transition checks, two scaled Manhattan baselines, expanded/time/peak-allocation/cost comparison. |
-| Part B4 | Weighted RTT counterexample selected from measured UCS-certified gaps; five reruns per timing configuration; raw timings and JSON summary. |
+| Part B3 | MST definition and admissibility proof, finite-state consistency checks, Manhattan baselines, and measured cost and resource comparisons. |
+| Part B4 | The benchmark selects a weighted-heuristic counterexample from measured UCS-certified gaps and records five reruns per timing configuration. |
 | Part B5 | IDS and A* under five explicit traced-allocation caps, with actual peak measurements and honest failure statuses; `results/memory_limits.csv`. |
 | Part C1 | `python run_all.py` rebuilds instance, every measured table, figure, and the IEEEtran PDF. Tectonic is an explicit compilation prerequisite. |
 | Part C2 | Six algorithms times 21 scenarios = 126 algorithm rows; five A* heuristics times 21 = 105 heuristic rows; means and 95% t intervals for four requested metrics with explicit sample counts. |
 | Part C3 | Identified A* and Greedy route figures, saved route traces, and interactive 2D and 3D route views. |
-| Part C4 | Paired RTT versus NoTree component ablation; paired raw differences and confidence intervals; extra actual-rule ablations. |
+| Part C4 | Paired MST and NoTree comparisons, with raw differences and confidence intervals. Optional rule variants are measured separately. |
 | Part C5 / deliverables | IEEEtran conference source and 4-6 page PDF with measured values; README, pinned requirements, generator, tests, runner, report builder, and editable rules. |
 | Viva parameter change | Select delivery stops and edit terrain costs, departure phase, or the wind and rush switches in the app before replanning. |
 

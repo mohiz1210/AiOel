@@ -1,22 +1,22 @@
 {
   "scenario": 0,
   "optimal_cost": 263.0,
-  "weighted_cost": 292.0,
-  "gap": 29.0,
+  "weighted_cost": 289.0,
+  "gap": 26.0,
   "default_runtime": {
     "n": 5,
-    "mean": 172.66681999899447,
-    "lower95": 164.65679415093726,
-    "upper95": 180.67684584705168
+    "mean": 261.9377600029111,
+    "lower95": 254.12169118406982,
+    "upper95": 269.75382882175234
   },
   "weighted_runtime": {
     "n": 5,
-    "mean": 12.298520014155656,
-    "lower95": 11.591895097110907,
-    "upper95": 13.005144931200405
+    "mean": 37.83317998750135,
+    "lower95": 37.35055164269736,
+    "upper95": 38.315808332305345
   },
-  "default_expanded": 1393,
-  "weighted_expanded": 95,
+  "default_expanded": 2483,
+  "weighted_expanded": 368,
   "members": [
     [
       "Abdul Mohiz",

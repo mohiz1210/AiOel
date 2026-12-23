@@ -17,7 +17,7 @@ from matplotlib.colors import ListedColormap
 import numpy as np
 from pypdf import PdfReader
 
-from engine import ALGORITHMS, HEURISTICS, MEMBERS, ROOT, STAMP, City
+from engine import ALGORITHMS, DEFAULT_HEURISTIC, HEURISTICS, MEMBERS, ROOT, STAMP, City
 
 RESULTS = ROOT/'results'
 FIGURES = RESULTS/'figures'
@@ -163,6 +163,8 @@ def build_artifacts():
     manifest = json.loads((RESULTS/'manifest.json').read_text())
     if manifest['members'] != [list(member) for member in MEMBERS] or manifest['instance_id'] != city.instance_id:
         raise ValueError('Run the benchmark for the configured team before building its report.')
+    if manifest.get('default_heuristic', 'RTT') != DEFAULT_HEURISTIC:
+        raise ValueError('Run the benchmark with the current heuristic before building its report.')
     algorithms = read_csv('algorithms')
     heuristics = read_csv('heuristics')
     algorithm_summary = read_csv('algorithm_summary')
@@ -204,7 +206,7 @@ def build_artifacts():
     twist_table = table(['Rule configuration', 'Cost', 'Expanded'], [
         [tex(r['configuration']), '--' if r['cost'] is None else f'{r["cost"]:g}', r['expanded']]
         for r in twists], 'A* rule ablations. Express is an implemented proposal, not an approved assignment.')
-    ablation_table = table(['NoTree minus RTT', r'Mean $\pm$ 95\% CI'], [
+    ablation_table = table(['NoTree minus MST', r'Mean $\pm$ 95\% CI'], [
         [label, ci(next(r for r in ablation if r['metric'] == metric), divisor, digits)]
         for label, metric, divisor, digits in [('Cost', 'cost', 1, 1),
             ('Expanded (thousands)', 'expanded', 1000, 2), ('Runtime (s)', 'runtime_ms', 1000, 2),
@@ -212,11 +214,12 @@ def build_artifacts():
     for name, content in [('official', official_table), ('memory', memory_table),
                            ('twists', twist_table), ('ablation', ablation_table)]:
         (REPORT/'tables'/f'{name}.tex').write_text(content, encoding='utf-8')
-    rtt = {r['metric']: r for r in heuristic_summary if r['configuration'] == 'RTT'}
+    mst = {r['metric']: r for r in heuristic_summary if r['configuration'] == DEFAULT_HEURISTIC}
     near = {r['metric']: r for r in heuristic_summary if r['configuration'] == 'Nearest'}
-    reduction = 100*(1-rtt['expanded']['mean']/near['expanded']['mean'])
-    consistency_row = next(r for r in consistency if r['heuristic'] == 'RTT')
-    optimal_cases = sum(r['gap'] is not None and abs(r['gap']) < 1e-9 for r in heuristics if r['heuristic']=='RTT')
+    expansion_ratio = mst['expanded']['mean'] / near['expanded']['mean']
+    consistency_row = next(r for r in consistency if r['heuristic'] == DEFAULT_HEURISTIC)
+    optimal_cases = sum(r['gap'] is not None and abs(r['gap']) < 1e-9
+                        for r in heuristics if r['heuristic'] == DEFAULT_HEURISTIC)
     setup = read_csv('preprocessing')
     full_time = example['default_runtime']['mean']
     weighted_time = example['weighted_runtime']['mean']
@@ -231,12 +234,13 @@ def build_artifacts():
             'is modeled as one finite search problem with delivered-parcel bits and periodic wind. '
             'The benchmark covers wind drift while the assigned tunnel mechanic remains pending. Six handwritten '
             f'searches are compared on the official instance and {manifest["random_scenarios"]} seeded terrain/depot/stop perturbations. '
-            'A terrain-relaxed tree heuristic is proved admissible and consistent, tested exhaustively, '
-            'and compared with two Manhattan baselines and a component ablation. On the assigned city, '
+            'A terrain-relaxed MST heuristic is proved admissible, checked for consistency, '
+            'and compared with Manhattan and nearest-distance baselines. On the assigned city, '
             f'A* and UCS return cost {official["A*"]["cost"]:g}, while BFS returns cost {official["BFS"]["cost"]:g}. '
-            f'The proposed heuristic reduces mean expansions by {reduction:.1f}\\% relative to nearest Manhattan '
+            f'MST averages {100 * expansion_ratio:.1f}\\% of the expansions of nearest Manhattan '
             'under the shared budgets. We report measured Python allocation peaks, bounded failures, '
-            '95\\% confidence intervals, and a faster inadmissible counterexample. An optional express-permit '
+            '95\\% confidence intervals, a faster inadmissible counterexample, and screenshots of the live planner '
+            'and rival replay. An optional express-permit '
             'third twist is implemented and evaluated separately; instructor approval remains pending.'),
         '@@REFLEX@@': trace,
         '@@ALG_TABLE@@': summary_tables['algorithms'],
@@ -251,9 +255,10 @@ def build_artifacts():
         '@@PREP_MIB@@': f'{mean(r["peak_bytes"] for r in setup)/1024**2:.2f}',
         '@@EDGES@@': f'{consistency_row["edges"]:,}',
         '@@STATES@@': f'{consistency_row["states"]:,}',
+        '@@VIOLATIONS@@': f'{consistency_row["violations"]:,}',
         '@@OPTIMAL_CASES@@': str(optimal_cases),
         '@@EXAMPLE@@': (f'Scenario {example["scenario"]} has UCS cost {example["optimal_cost"]:g}. '
-            f'Weighted RTT returns {example["weighted_cost"]:g}, a gap of +{example["gap"]:g}. '
+            f'Weighted MST returns {example["weighted_cost"]:g}, a gap of +{example["gap"]:g}. '
             f'Across five reruns per configuration, mean traced runtime drops from {full_time:.2f} ms '
             f'to {weighted_time:.2f} ms; expansions drop from {example["default_expanded"]:,} '
             f'to {example["weighted_expanded"]:,}. These are measured values, not a claim that weighting '
@@ -301,7 +306,7 @@ def build_artifacts():
                'run_all.py', 'reporting.py', 'ui/app.py', '.streamlit/config.toml',
                'ui/three_scene.py', 'ui/route_graph.py', 'ui/action_graph.py', 'ui/fieldbook.css', 'ui/map_palette.py',
                'report_template.tex', 'oel_instance.py', 'requirements.txt', 'README.md', 'AGENTS.md',
-               'pytest.ini', '.gitignore')]
+               'pytest.ini', '.gitignore', '.gitattributes')]
     for directory in ('instance', 'docs', 'tests', 'results', 'report'):
         sources.extend(path for path in (ROOT/directory).rglob('*')
                        if path.is_file() and '__pycache__' not in path.parts

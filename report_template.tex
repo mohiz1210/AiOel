@@ -2,14 +2,14 @@
 \usepackage[T1]{fontenc}
 \usepackage{balance}
 \usepackage{amsmath,amssymb,graphicx,booktabs}
-\graphicspath{{results/figures/}{../results/figures/}}
+\graphicspath{{results/figures/}{../results/figures/}{report/screenshots/}{screenshots/}}
 \newcommand{\teamstamp}{@@TEAM_STAMP@@}
 \makeatletter
 \def\ps@identified{\def\@oddhead{}\def\@evenhead{}\def\@oddfoot{\hbox to\textwidth{\hfil\tiny\teamstamp\quad\thepage\hfil}}\let\@evenfoot\@oddfoot}
 \makeatother
 \pagestyle{identified}
 \begin{document}
-\title{Autonomous Delivery Planning with Wind Drift}
+\title{Autonomous Delivery Planning with an MST Heuristic and Wind Drift}
 \author{@@AUTHORS@@}
 \maketitle
 \thispagestyle{identified}
@@ -25,7 +25,7 @@ The CS-370 open ended lab asks a delivery courier to visit every assigned stop f
 
 The unchanged instructor generator, called with CMS IDs 534658, 534664, and 534672, produces instance \texttt{79d1e83c}. It has a $35\times35$ grid, depot $(5,6)$, and stops $(22,13)$, $(18,22)$, $(32,2)$, and $(29,13)$. All coordinates are zero-based $(\mathrm{row},\mathrm{column})$. Road, grass, mud, and ford entry costs are 1, 4, 7, and 9. Walls are encoded as $-1$ and terrain types as 0--3. The obstacle-density parameter is 0.299. The assigned twists are \emph{wind drift} and \emph{teleport tunnels}.
 
-The measured baseline uses the existing deterministic wind model. Teleport tunnels remain pending. Rush-hour costs are measured as an optional comparison. The app's separate rival simulation uses the generated interceptor policy, slip probability 0.25, and search depth 5. The team adapted the existing implementation and report template for the new instance and ran the measurements reported here.
+The measured baseline uses deterministic wind drift. Teleport tunnels remain pending, and rush-hour costs are evaluated separately. The interactive rival match uses the generated interceptor, default slip probability 0.25, and default search depth 5. This project adapts the prior implementation and report layout for the new team, instance, interface, and heuristic.
 
 \section{Modelling the Delivery Agent}
 \subsection{Performance, Environment, Actuators and Sensors}
@@ -67,34 +67,21 @@ BFS uses a FIFO frontier and a visited map over full states. UCS uses a heap ord
 For finite positive-cost graphs, UCS finds a least-cost completion if allowed to finish. A* retains that guarantee with an admissible heuristic and the implemented reopening policy. BFS and IDS minimize the number of actions under their standard completion conditions, which differs from terrain-weighted cost here. DLS need not give a shallowest or least-cost goal. Greedy has no cost-optimality guarantee. Graph searches retain discovered-state and frontier metadata. The iterator-based DLS/IDS implementations retain a depth-proportional active path, but may repeat exponentially many paths; low storage does not guarantee a practical runtime~\cite{korf}.
 
 \subsection{Definition of the Heuristic}
-Our terrain-relaxed tree heuristic (RTT) preserves obstacles and base terrain entry costs, while removing forced wind and rush surcharges. Let $d(a,b)$ be the cheapest \emph{directed} terrain-only path cost from $a$ to $b$. Reverse Dijkstra from each delivery computes these values; a reverse edge charges the cost of entering its current cell in the original graph. Generally $d(a,b)\ne d(b,a)$ because costs are paid on entry.
+The minimum spanning tree heuristic (MST) keeps obstacles and base entry costs and relaxes forced wind and rush surcharges. Let $d(a,b)$ be the cheapest directed terrain-only path cost. Reverse Dijkstra from each delivery computes those distances. Reversing such a path changes the charged endpoint, which gives the distances in the other direction.
 
-For the remaining deliveries $R$, define an undirected complete-graph weight
+For courier cell $x$ and remaining deliveries $R$, form a complete graph on $\{x\}\cup R$ with edge weights
 \begin{equation}
 w(i,j)=\min\{d(i,j),d(j,i)\}.
 \end{equation}
-Let $T(R)$ be its minimum spanning tree cost, zero for an empty set or singleton. Handwritten Prim expansion computes it for each remaining-stop subset. Then
-\begin{equation}
-h_{\mathrm{RTT}}(x,R)=\begin{cases}
-0,&R=\varnothing,\\
-\min_{r\in R}d(x,r)+T(R),&\text{otherwise.}
-\end{cases}
-\end{equation}
-This is a group implementation of a relaxation/tree lower-bound design adapted to directed entry costs and charged drift; we do not claim that spanning-tree bounds are a new research invention.
+Prim's algorithm starts from the courier cell. The sum of its selected edges is the heuristic, and any number of deliveries may attach directly to the courier. With no remaining deliveries, the tree costs zero.
 
 \subsection{Admissibility and Consistency}
-\emph{Admissibility.} Expand any true completion into its physical entries. Its prefix to the first remaining delivery costs at least $\min_r d(x,r)$. In first-visit order, the rest of the route connects all remaining deliveries. Its cost is at least their relaxed directed connection costs, each at least the corresponding $w$ edge. Those edges form a spanning chain, whose weight is at least $T(R)$. The prefix and chain are disjoint route portions, so their lower bounds add. Waits add positive cost. Rush and the express permit never reduce an entry below its base cost. Therefore $h_{\mathrm{RTT}}\le h^*$.
+\emph{Admissibility.} Split any feasible route at first visits to the remaining deliveries. The segments start at the courier cell and their costs are at least the corresponding relaxed directed distances. The undirected weights are no greater than those distances, and the first-visit path spans the graph. Its weight therefore bounds the MST from above.
 
-\emph{Consistency.} Consider a single physical entry $x\to y$ costing $c$ at least its base entry. If no stop is delivered, directed shortest-path inequalities give $\min_Rd(x,r)\le c+\min_Rd(y,r)$, with the same tree. If $y=a$ is delivered, attach $a$ to a minimum tree on $R\setminus\{a\}$. Since $w(a,r)\le d(a,r)$,
-\begin{equation}
-T(R)\le T(R\setminus\{a\})+\min_{r\ne a}d(a,r).
-\end{equation}
-Also $\min_Rd(x,r)\le d(x,a)\le c$. Together these imply $h(s)\le c+h(s')$; the singleton case is immediate. Compose the inequality over the intended and forced entries. Waiting leaves the estimate unchanged and adds cost. Phase and permits do not invalidate the lower bound. The argument requires no triangle inequality for the symmetrized tree weights themselves.
-
-The runner also checks @@EDGES@@ directed transitions over @@STATES@@ cell/mask/phase/permit combinations in the official depot component, including states beyond the returned paths. RTT has zero violations. All four admissible heuristic modes are checked, and RTT agrees with UCS in @@OPTIMAL_CASES@@ recorded scenario comparisons. These checks support the implementation; the proof establishes the general property under the stated rules.
+\emph{Consistency.} Moving the courier can change several incident edges at once, so the MST estimate can drop by more than the action cost. A* reopens states whenever a cheaper path is found. The runner checked @@EDGES@@ transitions over @@STATES@@ states and recorded @@VIOLATIONS@@ MST consistency violations. MST agreed with UCS in @@OPTIMAL_CASES@@ recorded scenario comparisons.
 
 \subsection{Baselines and the Inadmissible Variant}
-Nearest and Farthest use the minimum and maximum Manhattan distance to remaining deliveries, scaled by the cheapest entry cost. Charging each forced entry makes these valid despite a two-entry action. The \texttt{NoTree} ablation keeps the directed relaxed nearest-distance term but removes $T(R)$. The \texttt{Weighted} mode uses $4h_{\mathrm{RTT}}$, deliberately sacrificing admissibility. It is evaluated as a speed/cost choice, not presented as an optimal A* configuration.
+Nearest and Farthest use the minimum and maximum Manhattan distance to remaining deliveries, scaled by the cheapest entry cost. NoTree uses directed relaxed distance to the nearest delivery. Weighted A* multiplies the MST estimate by four and can return a higher-cost route.
 
 \section{Experimental Design and Measurements}
 We use scenario zero as the exact official city. @@RANDOM_COUNT@@ further scenarios are deterministically seeded from the sorted CMS IDs using the generator's hash convention. Each changes the terrain types of 20\% of free cells, resamples a depot and four stops within the official connected component, and retains its obstacle topology, terrain prices and assigned rules. Complete scenario JSON files, seeds and rule settings are saved. This tests controlled perturbations of the assigned instance, not a population of independent city topologies.
@@ -117,25 +104,16 @@ using the actual Student quantile~\cite{scipy}. Cost intervals condition on comp
 \subsection{Official City and Algorithm Comparison}
 The official-instance table separates shallow routes from inexpensive ones. A* and UCS agree on the minimum cost under the stated deterministic model, whereas BFS can use fewer actions yet cross expensive terrain or rush phases. Greedy's local ordering can commit early to expensive travel. The mean resource comparison includes the bounded DLS/IDS attempts, preventing their small memory footprints from being mistaken for successful delivery performance.
 
-\begin{figure}[!t]
-\centering\includegraphics[width=\columnwidth]{route_astar.png}
-\caption{A* route in the official city. Lines include forced drift; the square is the depot and numbered circles are stops. Dark cells are walls; pale cells are roads; green is grass, tan is mud, and blue is ford.}
-\end{figure}
-\begin{figure}[!t]
-\centering\includegraphics[width=\columnwidth]{route_greedy.png}
-\caption{Greedy route on the same official city and rules. It illustrates a different search order and travel cost, rather than a different instance.}
-\end{figure}
-
-The route visualizations retain intermediate physical cells, so an apparent two-cell jump cannot hide a wall crossing or an uncharged delivery. The replay records phase, mask, cumulative cost and permit use for each action. The same representation drives both the UI and exported route traces.
+The route visualizations retain intermediate physical cells. The replay records phase, mask, cumulative cost, and permit use for each action. The accompanying results bundle includes separate route figures for A* and Greedy on the same city.
 
 \subsection{Heuristic Comparison and Component Ablation}
 @@HEUR_TABLE@@
 @@ABLATION_TABLE@@
-The baseline table compares the custom relaxation with two simpler lower bounds, using solution cost, expanded states, measured runtime and allocation peaks. Stronger lower bounds do not guarantee identical percentage savings on every instance: tie ordering, phase choices and the shapes of low-cost regions matter. All admissible configurations are checked against UCS wherever both complete. The paired NoTree-minus-RTT table isolates the contribution of the spanning-tree term rather than confounding it with different randomized scenarios. Positive resource differences favor the full heuristic.
+The baseline table compares solution cost, expanded states, runtime, and peak allocations. The runner checks admissible configurations against UCS whenever both complete. The paired comparison evaluates NoTree against MST on the same scenarios.
 
 \begin{figure}[!t]
 \centering\includegraphics[width=\columnwidth]{heuristic_resources.png}
-\caption{A* heuristic resources over the same @@TOTAL_COUNT@@ scenarios. Error bars are 95\% Student intervals. NoTree removes the spanning-tree component; Weighted sacrifices admissibility.}
+\caption{A* heuristic resources across @@TOTAL_COUNT@@ scenarios. Error bars are 95\% Student intervals. NoTree uses directed nearest-stop distance. Weighted scales MST by four.}
 \end{figure}
 
 \subsection{Faster Inadmissible Search}
@@ -153,14 +131,27 @@ The memory-limited comparison shows the distinction between retaining little sta
 
 The rule study compares the wind baseline with wind disabled and with optional rush costs enabled. Adding a single express permit to the rush configuration measures the proposal separately. The assigned teleport-tunnel rule remains pending and is outside these measurements.
 
+\section{Interactive Application}
+Figure~\ref{fig:live-app} shows the running Streamlit app on instance \texttt{79d1e83c}. The route planner selects the algorithm, delivery stops, and departure phase and displays route cost, move count, search time, and explored states. The terrain-cost atlas represents base entry costs by column height. Roads are black, grass green, mud brown, and water light blue. Blue marks the courier's route and red marks the rival.
+
+The rival tab supports Minimax and Alpha-Beta with configurable depth, slip probability, and seed. The interceptor uses shortest walking distances through free cells. At depth 5, slip probability 0.25, and seed 14781596, the pictured Alpha-Beta run ends in interception on turn 48. Minimax ends in interception on turn 46 with the same settings. The replay presents rival moves after courier actions and distinguishes terminal outcomes from resource limits. The dispatcher validates proposed search settings before invoking the planner.
+
+\begin{figure*}[!p]
+\centering
+\includegraphics[width=.62\textwidth,height=.415\textheight,keepaspectratio]{route_planner.png}\par
+{\scriptsize (a) Route planner with A* (MST) and the 2D route.}\par\smallskip
+\includegraphics[width=.62\textwidth,height=.415\textheight,keepaspectratio]{rival_replay.png}\par
+{\scriptsize (b) Rival match results and the 3D cost atlas.}
+\caption{Screenshots captured from the running application on the assigned instance.}
+\label{fig:live-app}
+\end{figure*}
+
 \section{Reproduction, Verification and Limits}
 The single command \texttt{python run\_all.py} regenerates the official grid, every CSV and confidence interval, identified figures, generated tables, and this IEEEtran PDF. Python packages are pinned; compilation uses Tectonic with TeX shell escape disabled. On a first build Tectonic downloads its bundle into the local project cache. A second mode, \texttt{--artifacts-only}, redraws the paper from recorded measurements without claiming to rerun them. The full measured experiment suite took @@EXPERIMENT_SECONDS@@ seconds on the recorded host; this is not the time needed for a single interactive replan.
 
-The manifest records Python and package versions, budgets, seeds, platform and source hashes. Recorded packages are @@VERSIONS@@. The host platform is @@PLATFORM@@. Runtime and wall-clock-limited statuses can vary with load, even with deterministic maps and move order. Raw CSVs retain all attempted runs, and preprocessing is reported separately so a reader can distinguish setup from repeated planning.
+The manifest records Python and package versions, budgets, seeds, platform, and source hashes. Runtime and wall-clock-limited statuses can vary with load. Raw CSVs retain every attempt, and preprocessing is measured separately from route search.
 
 Functional tests verify generation and CMS-order invariance, wind-wall cancellation, intermediate deliveries, departure-phase charging, single-use permit consumption, distinct cutoffs, and route-cost replay. Small finite problems are also solved by an independent Bellman fixed-point oracle; UCS and admissible A* are checked against its exact values, and heuristic inequalities are tested across those states. The official exhaustive consistency check complements these tests. Correct behavior on tested inputs is evidence, not a proof that arbitrary future edits are valid.
-
-The live interface begins with the generated city. Users can select delivery stops, edit terrain prices, change the initial phase, and toggle wind or rush before replanning. For the viva, each member should explain the full state, edge-cost calculation, six frontier orders, proof assumptions, why BFS/IDS differ from UCS, confidence-interval sampling, and the difference between a memory cap and an expansion cap.
 
 The deterministic wind model and the absence of tunnel routing limit the scope of the measurements. Bounded searches may be incomplete even on solvable maps. Successful-cost means should be read alongside failure counts. Perturbations share the generated walls, so results apply to this experimental family. The express proposal still needs instructor approval and a uniqueness check.
 

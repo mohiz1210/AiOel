@@ -503,12 +503,32 @@ function updateCourier() {
   progressEl.style.width = `${nRoute ? routeProgress / nRoute * 100 : 100}%`;
 }
 
-function showFinalResult(){
- const result=DATA.gameResult||{},label=String(result.result||'draw').toUpperCase();
- document.querySelector('#finish-title').textContent=label==='WIN'?'Delivery successful':label==='LOSS'?'Match ended in a loss':'Match ended in a draw';
- document.querySelector('#finish-detail').textContent=result.why?String(result.why).replaceAll('_',' '):'The game reached its terminal state.';
- document.querySelector('#finish-stats').innerHTML=`<span>${result.turns||nRoute} turns</span><span>${result.cost||0} travel cost</span><span>${result.slips||0} slips</span>`;
- finish.style.display='block';stateEl.textContent=label;playBtn.innerHTML='↻&nbsp; Replay match';
+function showFinalResult() {
+  const result = DATA.gameResult;
+  const outcome = result.outcome ?? 'Match ended';
+  const titles = {
+    Won: 'Delivery successful',
+    Intercepted: 'Courier intercepted',
+    'Turn limit': 'Turn limit reached',
+    'Node limit': 'Search budget reached',
+  };
+  const details = {
+    Won: 'The courier delivered every parcel.',
+    Intercepted: 'The rival caught the courier.',
+    'Turn limit': 'The match reached its turn limit before either side won.',
+    'Node limit': 'The search ran out of nodes before it could choose the next move.',
+  };
+  document.querySelector('#finish-title').textContent = titles[outcome] ?? outcome;
+  document.querySelector('#finish-detail').textContent = details[outcome] ?? '';
+  const stats = [`${result.turns ?? nRoute} turns`, `${result.cost ?? 0} travel cost`, `${result.slips ?? 0} slips`];
+  document.querySelector('#finish-stats').replaceChildren(...stats.map(value => {
+    const item = document.createElement('span');
+    item.textContent = value;
+    return item;
+  }));
+  finish.style.display = 'block';
+  stateEl.textContent = outcome.toUpperCase();
+  playBtn.textContent = '↻ Replay match';
 }
 playBtn.addEventListener('click', () => {
   if (routeProgress >= nRoute) {
