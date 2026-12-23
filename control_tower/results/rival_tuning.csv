@@ -1,0 +1,5 @@
+Candidate,progress,safety,delivered,mobility,Wins,Delivered,Interceptions,Selected,Team
+0,-1.0,2.5,60.0,0.5,0,1,6,True,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+1,-1.0,5.0,60.0,0.5,0,1,6,False,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+2,-1.0,2.5,60.0,2.0,0,0,6,False,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+3,-1.7,3.0,60.0,0.5,0,1,6,False,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)

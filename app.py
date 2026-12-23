@@ -53,7 +53,9 @@ st.html("""
 </header>
 """)
 
-tab_plan, tab_game, tab_dispatcher = st.tabs(["Route planner", "Rival match", "LLM dispatcher"])
+tab_plan, tab_game, tab_dispatcher, tab_tower = st.tabs(
+    ["Route planner", "Rival match", "LLM dispatcher", "Control Tower"]
+)
 with tab_plan:
     controls, map_column = st.columns([1, 2.35], gap="medium")
     planner = controls.container(border=True, key="planner_controls")
@@ -392,6 +394,11 @@ with tab_dispatcher:
         with st.expander('Dispatcher tool trace'):
             st.json(proposal)
 
+
+with tab_tower:
+    from control_tower.dashboard import show_control_tower
+
+    show_control_tower()
 
 st.html(
     '<footer class="fieldbook-credit">'

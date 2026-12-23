@@ -1,0 +1,11 @@
+Request,Expected tool,Expected arguments,Tool,Arguments,Status,Team
+Plan a route to stop 2.,plan_route,{'stops': [2]},,{},Skipped: OPENAI_API_KEY unavailable,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+"Deliver stop 3 first, then stop 1.",plan_route,"{'stops': [3, 1]}",,{},Skipped: OPENAI_API_KEY unavailable,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+Plan deliveries to all four stops.,plan_route,"{'stops': [1, 2, 3, 4]}",,{},Skipped: OPENAI_API_KEY unavailable,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+Simulate a normal delivery day with seed 658.,simulate,"{'seed': 658, 'disruptions': False}",,{},Skipped: OPENAI_API_KEY unavailable,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+"Run a day with the generated disruptions, seed 23.",simulate,"{'seed': 23, 'disruptions': True}",,{},Skipped: OPENAI_API_KEY unavailable,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+Reschedule seed 658 around a depot closure in slot 2.,reschedule,"{'seed': 658, 'closed_slot': 2}",,{},Skipped: OPENAI_API_KEY unavailable,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+"For seed 5, revise the schedule if the depot is closed in slot 0.",reschedule,"{'seed': 5, 'closed_slot': 0}",,{},Skipped: OPENAI_API_KEY unavailable,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+What is the chance of delay with rain and rush hour?,query_risk,"{'weather': 1, 'rush_hour': 1, 'congestion': -1}",,{},Skipped: OPENAI_API_KEY unavailable,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+Is the east corridor risky now?,query_risk,"{'weather': -1, 'rush_hour': -1, 'congestion': 1}",,{},Skipped: OPENAI_API_KEY unavailable,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+What is the chance of delay if there is no congestion?,query_risk,"{'weather': -1, 'rush_hour': -1, 'congestion': 0}",,{},Skipped: OPENAI_API_KEY unavailable,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)

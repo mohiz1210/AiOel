@@ -1,0 +1,11 @@
+Depth,Method,Nodes,Cutoffs,Status,Seconds,Team
+1,Minimax,6,0,Solved,0.00020899996161460876,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+1,Alpha-Beta,6,0,Solved,0.00020509999012574553,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+2,Minimax,21,0,Solved,0.0002620000159367919,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+2,Alpha-Beta,13,4,Solved,0.00038240000139921904,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+3,Minimax,81,0,Solved,0.0010272000217810273,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+3,Alpha-Beta,39,7,Solved,0.001204799977131188,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+4,Minimax,321,0,Solved,0.0034734999644570053,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+4,Alpha-Beta,81,25,Solved,0.002401400008238852,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+5,Minimax,1197,0,Solved,0.015909000008832663,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+5,Alpha-Beta,176,47,Solved,0.0055677000200375915,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)

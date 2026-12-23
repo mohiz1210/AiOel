@@ -1,0 +1,5 @@
+Dataset,Parcels,Method,Status,Assignments tried,Seconds,Team
+Daily,50,Backtracking,Solved,50,1.179131300013978,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+Daily,50,Min-conflicts,Solved,806,0.9125684999744408,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+Stress,125,Backtracking,Solved,125,1.6594955999753438,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+Stress,125,Min-conflicts,Solved,2296,0.7829511999734677,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)

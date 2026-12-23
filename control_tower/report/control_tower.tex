@@ -1,0 +1,406 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,booktabs,graphicx}
+\makeatletter
+\def\ps@team{\def\@oddhead{}\def\@evenhead{}\def\@oddfoot{\hbox to\textwidth{\hfil\tiny Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)\quad\thepage\hfil}}\let\@evenfoot\@oddfoot}
+\makeatother
+\pagestyle{team}
+\newcommand{\sectioncolumn}{\par\vfill\null\newpage}
+\begin{document}
+\title{Smart City Delivery Control Tower on a Wind-Aware OEL Planner}
+\author{\IEEEauthorblockN{Abdul Mohiz}\IEEEauthorblockA{CMS 534658}
+\and
+\IEEEauthorblockN{Alyan Khan}\IEEEauthorblockA{CMS 534664}
+\and
+\IEEEauthorblockN{Ammar Hassan}\IEEEauthorblockA{CMS 534672}}
+\maketitle
+\thispagestyle{team}
+\begin{abstract}
+This semester extension combines adversarial evaluation, fleet scheduling, Bayesian delay estimation, and a language dispatcher on the CMS-generated city 79d1e83c. The existing OEL planner supplies routes and travel costs. Experiments compare two schedulers, depth-limited adversarial search, 30 rival games, exact and sampled inference, and three fleet configurations over ten paired days. Recorded outcomes show that adding fleet constraints improved mean on-time service in this experiment. Adding road-risk costs reduced mean incurred travel cost, accompanied by a lower on-time rate than scheduling alone.
+\end{abstract}
+\begin{IEEEkeywords}
+fleet scheduling, adversarial search, Bayesian networks, route planning
+\end{IEEEkeywords}
+\section{Instance and architecture}
+The CMS generator supplies a 35-by-35 grid, depot $(5,6)$, four named stops, five vehicles, five parcels per vehicle per slot, two depot bays, and twelve slots. Road, grass, mud, and water cost 1, 4, 7, and 9 per entry. Daily and stress loads have 50 and 125 parcels. Special classes are fragile and hazmat. Wind drift is active. The assigned teleport-tunnel mechanic remains pending.
+
+The Control Tower lives beside the OEL planner, rival replay, and dispatcher in a separate Streamlit tab. It loads the same generated city but builds independent project state. Parcel records use repeatable simulated addresses and time windows.
+\sectioncolumn
+\subsection{Agent model}
+\begin{center}\scriptsize
+\begin{tabular}{lp{.71\columnwidth}}
+\toprule
+Element & Model \\
+\midrule
+Performance & On-time deliveries, incurred travel cost, and interceptions. \\
+Environment & Weighted grid, wind, road conditions, slots, parcels, and an interceptor. \\
+Actuators & Assign, route, move, wait, and reschedule. \\
+Sensors & Current cell, phase, windows, vehicle capabilities, disruptions, and observed risk factors. \\
+\bottomrule
+\end{tabular}\par\tiny Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+\end{center}
+
+The OEL route state comprises the physical cell, delivered-stop mask, departure phase, and optional permit. Every transition advances the phase. A compound wind move can enter two cells and charges both. The project adapter exposes \texttt{plan(start, goals)} and \texttt{cost(a,b)} through the existing search implementation. Route planning uses the OEL minimum spanning tree heuristic and verifies returned paths using the OEL replay function. Cached static terrain costs provide the scheduling constraint. A* can reopen a state if a cheaper path is found~\cite{hart}.
+
+The project captures execution events separately from OEL route generation. This lets fleet scheduling and risk inference change their inputs while keeping the course search engine reusable. The simulated state is not persistent business data.
+\clearpage
+
+\section{Rival evaluation}
+Minimax searches alternating courier and rival actions. Alpha-Beta uses the same tree and discards branches whose bounds cannot affect the result. Move ordering can affect tie resolution. The horizon and search-node limits also restrict what the courier can anticipate.
+
+The existing evaluation has four features: estimated remaining cost, rival safety relative to the next stop, parcels delivered, and legal move count. Tuning compares four candidate weight sets across six separate seeds. Selection favours wins, then total deliveries, then fewer interceptions. The starred row gives the selected weights. The code and full CSV retain all four weights for each candidate.
+
+\begin{center}\scriptsize
+\begin{tabular}{llll}
+\toprule
+Set & Safety & Delivered & Captures \\
+\midrule
+0* & 2.5 & 1 & 6 \\
+1 & 5.0 & 1 & 6 \\
+2 & 2.5 & 0 & 6 \\
+3 & 3.0 & 1 & 6 \\
+\bottomrule\end{tabular}\par
+\tiny Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+\end{center}
+
+This tuning procedure measures the selected model against an active interceptor. A legal reply can follow a path around a wall. On each slip, the courier substitutes another legal action and searches again on its next turn using the new position, delivery mask, and phase.
+
+\subsection{Per-seed results, 1--15}
+\begin{center}\scriptsize
+\begin{tabular}{llll}
+\toprule
+Seed & Turns & Replans & Delivered \\
+\midrule
+1 & 48 & 8 & 0 \\
+2 & 79 & 9 & 0 \\
+3 & 58 & 12 & 0 \\
+4 & 64 & 14 & 0 \\
+5 & 10 & 1 & 0 \\
+6 & 8 & 2 & 0 \\
+7 & 31 & 10 & 0 \\
+8 & 63 & 14 & 0 \\
+9 & 5 & 1 & 0 \\
+10 & 3 & 2 & 0 \\
+11 & 9 & 2 & 0 \\
+12 & 10 & 1 & 0 \\
+13 & 55 & 11 & 0 \\
+14 & 48 & 13 & 0 \\
+15 & 42 & 12 & 0 \\
+\bottomrule\end{tabular}\par
+\tiny Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+\end{center}
+\sectioncolumn
+\subsection{Pruning and match outcomes}
+For each depth, both algorithms start from the same state. This isolates pruning effects from variation in the city or starting positions.
+
+\begin{center}\scriptsize
+\begin{tabular}{llll}
+\toprule
+Depth & Method & Nodes & Cutoffs \\
+\midrule
+1 & Minimax & 6 & 0 \\
+1 & Alpha-Beta & 6 & 0 \\
+2 & Minimax & 21 & 0 \\
+2 & Alpha-Beta & 13 & 4 \\
+3 & Minimax & 81 & 0 \\
+3 & Alpha-Beta & 39 & 7 \\
+4 & Minimax & 321 & 0 \\
+4 & Alpha-Beta & 81 & 25 \\
+5 & Minimax & 1197 & 0 \\
+5 & Alpha-Beta & 176 & 47 \\
+\bottomrule\end{tabular}\par
+\tiny Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+\end{center}
+
+The 30 evaluation matches use the generated interceptor, search depth 5, and slip probability 0.25. A total of 202 slips required replanning. Each win, draw, and loss interval uses the Wilson binomial method.
+
+\begin{center}\scriptsize
+\begin{tabular}{llll}
+\toprule
+Outcome & Count & Rate & 95\% Wilson CI \\
+\midrule
+Win & 0 & 0.0\% & 0.0\% to 11.4\% \\
+Draw & 0 & 0.0\% & 0.0\% to 11.4\% \\
+Loss & 30 & 100.0\% & 88.6\% to 100.0\% \\
+\bottomrule\end{tabular}\par
+\tiny Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+\end{center}
+
+All 30 matches ended in capture. This identifies a limitation of the bounded courier strategy under these seeds. It does not imply future matches must all end in capture. Fleet delivery legs use shorter routes and count capture separately per attempted leg.
+
+\subsection{Per-seed results, 16--30}
+\begin{center}\scriptsize
+\begin{tabular}{llll}
+\toprule
+Seed & Turns & Replans & Delivered \\
+\midrule
+16 & 8 & 2 & 0 \\
+17 & 7 & 3 & 0 \\
+18 & 59 & 14 & 0 \\
+19 & 6 & 3 & 0 \\
+20 & 6 & 2 & 0 \\
+21 & 46 & 11 & 0 \\
+22 & 51 & 9 & 0 \\
+23 & 49 & 13 & 0 \\
+24 & 8 & 2 & 0 \\
+25 & 4 & 1 & 0 \\
+26 & 37 & 10 & 0 \\
+27 & 9 & 2 & 0 \\
+28 & 59 & 15 & 0 \\
+29 & 8 & 2 & 0 \\
+30 & 7 & 1 & 0 \\
+\bottomrule\end{tabular}\par
+\tiny Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+\end{center}
+\clearpage
+
+\section{Fleet scheduling}
+For each parcel $i$, the solver selects $(v_i,t_i)$, a vehicle and slot. The domain begins with the parcel window and the eligible vehicle classes. Launch slots reserve the depot bays. The remaining constraints apply to the ordered work for each vehicle.
+
+\begin{center}\scriptsize
+\begin{tabular}{lp{.67\columnwidth}}
+\toprule
+Rule & Implementation \\
+\midrule
+Window & $e_i \leq t_i \leq l_i$. \\
+Eligibility & Vehicle supports the parcel class. \\
+Capacity & At most five parcels per vehicle and slot. \\
+Service & One address per vehicle and slot. \\
+Travel & Static OEL cost fits the gap between service slots. \\
+Depot & At most two vehicles launch in one slot. \\
+Wind & Buffer one entry on each nonempty travel leg. \\
+\bottomrule
+\end{tabular}\par\tiny Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+\end{center}
+
+Each elapsed slot adds 30 travel-cost units to the planning allowance. The route-cost function uses the static terrain relaxation. Slips, drift, and capture can still disrupt execution. Parcels are generated from feasible service batches, then shuffled. Neither solver receives the generating assignment.
+\sectioncolumn
+\subsection{Handwritten solvers}
+Backtracking uses minimum remaining values to choose the next parcel and tentatively tries compatible vehicle-slot values. Forward checks retain only values compatible with the changed vehicle agenda. A failed domain triggers undo. The attempt count records tentative assignments.
+
+Min-conflicts starts from a complete assignment. It scores capacity, incompatible addresses, and travel violations. The repair loop selects a parcel on a conflicting vehicle and chooses a legal slot that minimizes the local change in total violations. Seeded random tie-breaking and restarts expose alternative assignments. The attempt count includes candidate values scored in initialization and repair.
+
+\begin{center}\scriptsize
+\begin{tabular}{llll}
+\toprule
+Load & Method & Tries & s \\
+\midrule
+Daily & Backtracking & 50 & 1.179 \\
+Daily & Min-conflicts & 806 & 0.913 \\
+Stress & Backtracking & 125 & 1.659 \\
+Stress & Min-conflicts & 2296 & 0.783 \\
+\bottomrule\end{tabular}\par
+\tiny Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+\end{center}
+
+Both solvers found a feasible schedule on these two measured cases. Their attempt counts represent different operations. Backtracking can do many forward checks per tentative assignment. Min-conflicts can check many more candidates quickly once travel costs are cached. An exhausted bounded search retains its failure status rather than treating a partial result as a complete solution.
+\clearpage
+
+\section{Probabilistic delay model}
+The network uses binary weather, rush hour, congestion, sensor outage, roadworks, and delay. Rush hour and roadworks affect congestion. Delay depends on all five upstream variables. Pgmpy performs exact variable elimination for any supplied subset of observations~\cite{pgmpy}.
+
+\begin{center}
+\includegraphics[width=\columnwidth]{figures/risk_network.pdf}\par
+\scriptsize Fig. 1. Delay network and directed dependencies.
+\end{center}
+
+Twenty thousand seeded synthetic observations supply training cases. The four root nodes are sampled independently. Congestion rises with rush hour and roadworks. The simulator draws delay from a logistic probability based on its five parents. Counts are smoothed by adding one pseudocount per outcome in each parent state.
+
+\begin{center}\scriptsize
+\begin{tabular}{lll}
+\toprule
+Node & Condition & P(true) \\
+\midrule
+weather & Prior & 0.280 \\
+rush hour & Prior & 0.348 \\
+sensor outage & Prior & 0.188 \\
+roadworks & Prior & 0.251 \\
+congestion & rush=0, roadworks=0 & 0.080 \\
+congestion & rush=0, roadworks=1 & 0.288 \\
+congestion & rush=1, roadworks=0 & 0.622 \\
+congestion & rush=1, roadworks=1 & 0.852 \\
+\bottomrule\end{tabular}\par
+\tiny Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+\end{center}
+\sectioncolumn
+\subsection{Queries and rejection sampling}
+The four queries are (1) delay during rain and rush hour, (2) delay without congestion, (3) sensor outage given delay, and (4) sensor outage given both delay and rain. Comparing the last two demonstrates explaining away. Rain accounts for some of the delay evidence, so the posterior probability of a sensor outage falls.
+
+\begin{center}\scriptsize
+\begin{tabular}{llll}
+\toprule
+Query & Exact & 1k & 100k \\
+\midrule
+1 & 0.709 & 0.707 & 0.707 \\
+2 & 0.165 & 0.165 & 0.164 \\
+3 & 0.320 & 0.314 & 0.318 \\
+4 & 0.282 & 0.263 & 0.280 \\
+\bottomrule\end{tabular}\par
+\tiny Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+\end{center}
+
+Rejection sampling draws complete observations in topological order, initially ignoring the evidence. It discards samples that disagree with evidence and estimates the target frequency among accepted samples. The configured sample count is the number of attempted draws. The accepted counts demonstrate the loss of effective sample size with stronger evidence.
+
+\begin{center}\scriptsize
+\begin{tabular}{lll}
+\toprule
+Query & At 1,000 & At 100,000 \\
+\midrule
+1 & 92 & 9823 \\
+2 & 679 & 67646 \\
+3 & 280 & 28204 \\
+4 & 137 & 14220 \\
+\bottomrule\end{tabular}\par
+\tiny Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+\end{center}
+
+The model is calibrated to the synthetic generator. Estimating probabilities from this experiment cannot establish that a real city's roads or sensors behave the same way.
+\clearpage
+
+\section{Risk-aware routes}
+Road entry cost is multiplied by $1+\lambda P(\mathrm{delay})$, with the generated factor $\lambda=1.97$. West and east roads use their respective context probabilities. Other terrain entry costs remain unchanged. The adjusted city is used by the planner, while fleet totals track the base cost of actual movement.
+
+The tested west and east probabilities were 0.080 and 0.833. The adjusted objective changed the route from 97 actions to 98 actions.
+
+\begin{center}\includegraphics[width=\columnwidth]{figures/risk_routes.pdf}\end{center}
+
+The route example compares the same start and goals. Different corridor evidence changes the relative price of otherwise passable cells. The base and adjusted objectives have different units of interpretation and cannot be compared directly as incurred costs.
+\sectioncolumn
+\subsection{Complete delay conditional table}
+The parent order is weather (W), rush hour (R), congestion (C), sensor outage (S), and roadworks (D). The complement gives the probability of no delay. The CSV retains unrounded values.
+
+\begin{center}\scriptsize
+\begin{tabular}{ll}
+\toprule
+W R C S D & P(delay) \\
+\midrule
+0 0 0 0 0 & 0.043 \\
+0 0 0 0 1 & 0.091 \\
+0 0 0 1 0 & 0.162 \\
+0 0 0 1 1 & 0.348 \\
+0 0 1 0 0 & 0.206 \\
+0 0 1 0 1 & 0.379 \\
+0 0 1 1 0 & 0.495 \\
+0 0 1 1 1 & 0.793 \\
+0 1 0 0 0 & 0.074 \\
+0 1 0 0 1 & 0.182 \\
+0 1 0 1 0 & 0.246 \\
+0 1 0 1 1 & 0.444 \\
+0 1 1 0 0 & 0.304 \\
+0 1 1 0 1 & 0.533 \\
+0 1 1 1 0 & 0.679 \\
+0 1 1 1 1 & 0.840 \\
+1 0 0 0 0 & 0.249 \\
+1 0 0 0 1 & 0.394 \\
+1 0 0 1 0 & 0.632 \\
+1 0 0 1 1 & 0.744 \\
+1 0 1 0 0 & 0.549 \\
+1 0 1 0 1 & 0.773 \\
+1 0 1 1 0 & 0.864 \\
+1 0 1 1 1 & 0.967 \\
+1 1 0 0 0 & 0.349 \\
+1 1 0 0 1 & 0.591 \\
+1 1 0 1 0 & 0.714 \\
+1 1 0 1 1 & 0.889 \\
+1 1 1 0 0 & 0.760 \\
+1 1 1 0 1 & 0.904 \\
+1 1 1 1 0 & 0.948 \\
+1 1 1 1 1 & 0.969 \\
+\bottomrule\end{tabular}\par
+\tiny Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+\end{center}
+\clearpage
+
+\section{Daily integration and comparison}
+Each day generates parcels, assigns service, and executes OEL route legs with legal slips and a moving rival. The system replans after slips and updates future assignments when an event starts. An interception terminates a leg. Its affected parcels remain in the service-rate denominator.
+
+The generated events are a depot outage in slot 2, six rush parcels in slot 5, and a four-slot rival swarm in slot 9. The outage postpones affected depot launches. The rush event adds short-window deliveries. The swarm starts the rival close to active deliveries. A late event may find that the original orders have already been attempted.
+
+C0 uses a simple eligible-order baseline and the OEL planner. C1 adds CSP scheduling. C2 adds risk-aware road costs. Each configuration runs the same ten seeds. The intervals use Student's $t$ across days.
+
+\begin{center}\scriptsize
+\begin{tabular}{llll}
+\toprule
+Mode & Measure & Mean & 95\% CI \\
+\midrule
+C0 & On-time rate & 0.22 & 0.12 to 0.32 \\
+C0 & Travel cost & 115.70 & 44.54 to 186.86 \\
+C0 & Interceptions & 28.70 & 23.23 to 34.17 \\
+C1 & On-time rate & 0.40 & 0.25 to 0.55 \\
+C1 & Travel cost & 108.60 & 62.40 to 154.80 \\
+C1 & Interceptions & 15.50 & 10.34 to 20.66 \\
+C2 & On-time rate & 0.34 & 0.16 to 0.51 \\
+C2 & Travel cost & 98.10 & 53.35 to 142.85 \\
+C2 & Interceptions & 16.60 & 10.83 to 22.37 \\
+\bottomrule\end{tabular}\par
+\tiny Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+\end{center}
+\sectioncolumn
+\subsection{Interpretation}
+\begin{center}
+\includegraphics[width=\columnwidth]{figures/daily_comparison.pdf}\par
+\scriptsize Fig. 2. Mean outcomes and 95\% intervals over ten paired days.
+\end{center}
+
+The scheduler improved the mean on-time rate in this run. Adding the risk term reduced mean incurred cost, but the mean on-time rate fell compared with C1. Early interception can lower travel expenditure by truncating a route. Cost should therefore be interpreted together with service and interception results. Ten paired seeds are insufficient to establish a robust difference for a real deployment.
+\clearpage
+
+\section{Natural-language dispatcher}
+The dispatcher proposes one of four internal tools. The application validates the function name, argument type, stop identifiers, seed and slot limits, and evidence values. A request to visit stop 3 first uses ordered OEL route calls. Each returned phase becomes the next departure phase.
+
+\begin{description}
+\item[plan\_route] Return an ordered route through selected stops.
+\item[simulate] Run a seeded internal day with optional disruptions.
+\item[reschedule] Rebuild a day schedule around a depot closure slot.
+\item[query\_risk] Return delay probability using the supplied observations.
+\end{description}
+
+Expected tool names and arguments are specified for ten prompts. The dashboard displays validated arguments and requires an explicit run action. The experiment rejects a wrong tool or wrong arguments before executing.
+
+\begin{center}\scriptsize
+\begin{tabular}{lll}
+\toprule
+Case & Expected & Result \\
+\midrule
+1 & plan\_route & Skipped \\
+2 & plan\_route & Skipped \\
+3 & plan\_route & Skipped \\
+4 & simulate & Skipped \\
+5 & simulate & Skipped \\
+6 & reschedule & Skipped \\
+7 & reschedule & Skipped \\
+8 & query\_risk & Skipped \\
+9 & query\_risk & Skipped \\
+10 & query\_risk & Skipped \\
+\bottomrule\end{tabular}\par
+\tiny Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+\end{center}
+
+Skipped rows indicate that the live LLM call was unavailable. They capture reproducible expectations and do not measure model selection accuracy.
+\sectioncolumn
+\section{Ethics and safeguards}
+Delayed service affects recipients differently. A policy that minimizes cost can repeatedly defer deliveries to neighbourhoods with few alternate routes, even if the mean improves. A high delay estimate should inform the route decision while leaving service windows and commitments visible. Operators need to examine how often deliveries are postponed or abandoned by corridor and whether the failure is associated with missing infrastructure or with the dispatch rule itself.
+
+Synthetic probability tables cannot justify real delivery decisions without calibration. Roadworks or unavailable sensors can correlate with neighbourhood and time of day. Missing observations should remain unknown instead of making a route appear safer. Real use would need labeled observations, confidence and drift checks, and a way for dispatch staff to override repeated service failures.
+
+A fluent language response can disguise an invented stop or incorrect depot closure. The dispatcher displays the concrete tool and arguments so a person can inspect them before execution. Validation rejects unknown identifiers and guards against unexpected fields. Production use would also need event logs, address privacy, and an appeal process. Operational comparisons should show failures alongside cost to avoid rewarding interrupted routes that happen to cost less.
+\clearpage
+
+\section{Reproduction and demonstration}
+The command \texttt{python -m control\_tower.experiments} regenerates the measured CSV evidence, including the pruning comparison, tuning, 30 seeded matches, both scheduling workloads, probability tables, rejection sampling queries, route example, and paired fleet days. The optional report build invokes Tectonic and uses IEEEtran. Team identification is carried through the dashboard, tables, and figures.
+
+For a demonstration, run a normal day, enable generated disruptions for a second day using the same seed, and inspect the revised schedule and fleet routes by slot. Open the risk workspace and compare an exact posterior with rejection sampling. In the project dispatcher, review an ordered delivery request before executing it with a configured API key.
+
+The OEL runner and semester runner are separate. The course generator, OEL planner, game search, existing report, and previously deployed interface remain independently usable. The project invokes the OEL functions instead of reimplementing core route search.
+\sectioncolumn
+\section{Limitations and conclusions}
+The integration demonstrates reusable route search and auditable fleet decisions. The scheduling results describe generated feasible parcels with conservative slot budgets. The simulation abstracts each slot into address batches and leg-based rival encounters. The assigned teleport-tunnel mechanic remains pending. The risk model is fitted to synthetic observations. These constraints limit generalization to unobserved cities and uncertain traffic patterns.
+
+The risk comparison shows that a routing objective cannot be judged by cost alone. The report identifies both service and interception outcomes, records adverse results, and provides the raw measurements for a paired comparison. The live dispatcher still requires configuration and external model verification.
+
+\begin{thebibliography}{3}
+\bibitem{hart} P. E. Hart, N. J. Nilsson, and B. Raphael, A formal basis for the heuristic determination of minimum cost paths, \emph{IEEE Trans. Systems Science and Cybernetics}, vol. 4, no. 2, pp. 100--107, 1968.
+\bibitem{pgmpy} pgmpy developers, Variable Elimination, pgmpy documentation. [Online]. Available: https://pgmpy.org/api/
+\bibitem{brief} CS-370 Artificial Intelligence, Smart City Delivery Control Tower, semester project brief and supplied generator.
+\end{thebibliography}
+\end{document}

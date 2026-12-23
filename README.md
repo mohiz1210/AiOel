@@ -28,6 +28,9 @@ Open [http://localhost:8501](http://localhost:8501). On macOS/Linux, use `cd AI-
 | Route planner | Set up a delivery beside the map, switch between the route graph and 3D replay, and inspect the results. The Compare searches and Recorded experiments panels are below the map. |
 | Rival match | Run a seeded Minimax or Alpha-Beta match on the active city and replay the courier and rival in 3D. |
 | LLM dispatcher | Ask for a route, review the proposed search arguments, and run the current OEL planner. |
+| Control Tower | Run the semester-project fleet, scheduling, delay-risk, and dispatcher workflows on the generated OEL city. |
+
+The [Control Tower guide](control_tower/README.md) covers the semester project and its standalone experiment command.
 
 Use the Route planner controls to edit terrain prices and toggle wind or rush-hour costs. The app uses the depot, stops, and schedules from instance 79d1e83c.
 

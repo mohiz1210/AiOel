@@ -1,0 +1,9 @@
+Query,Target,Evidence,Exact,Samples,Accepted,Estimate,Team
+Rainy rush hour,delay,"{'weather': 1, 'rush_hour': 1}",0.7087036084207445,1000,92,0.7065217391304348,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+Rainy rush hour,delay,"{'weather': 1, 'rush_hour': 1}",0.7087036084207445,100000,9823,0.706708744782653,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+No congestion,delay,{'congestion': 0},0.16479873699155134,1000,679,0.16494845360824742,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+No congestion,delay,{'congestion': 0},0.16479873699155134,100000,67646,0.16408952487951986,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+Cause given delay,sensor_outage,{'delay': 1},0.32026413054678543,1000,280,0.3142857142857143,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+Cause given delay,sensor_outage,{'delay': 1},0.32026413054678543,100000,28204,0.3183236420365906,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+Cause given delay and rain,sensor_outage,"{'delay': 1, 'weather': 1}",0.28180410815687523,1000,137,0.26277372262773724,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+Cause given delay and rain,sensor_outage,"{'delay': 1, 'weather': 1}",0.28180410815687523,100000,14220,0.27974683544303797,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
