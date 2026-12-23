@@ -1,0 +1,22 @@
+[theme]
+base = "light"
+primaryColor = "#693D28"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F2E8E0"
+textColor = "#171717"
+borderColor = "#D7C5B8"
+redColor = "#592D21"
+orangeColor = "#764329"
+yellowColor = "#6C482C"
+greenColor = "#573C2E"
+blueColor = "#654537"
+font = "sans serif"
+
+[server]
+maxUploadSize = 1
+
+[client]
+disableDataExport = true
+
+[browser]
+gatherUsageStats = false

@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+tmp/
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+semester_project/
+*.log

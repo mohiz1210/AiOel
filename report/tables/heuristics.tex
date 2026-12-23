@@ -1,0 +1,16 @@
+\begin{table*}[!t]
+\centering\scriptsize
+\caption{A* heuristic and component ablation on the official city plus 20 perturbations. Means and 95\% Student t intervals; cost uses successful solutions only; resource metrics use every attempt.}
+\begin{tabular}{lrrrrr}
+\toprule
+Method & Solved & Cost $\pm$ CI & Expanded $10^3$ & Time (s) & Peak (MiB) \\
+\midrule
+RTT & 21/21 & $279.9 \pm 30.3$ & $1.67 \pm 0.34$ & $0.22 \pm 0.05$ & $0.39 \pm 0.09$ \\
+Nearest & 21/21 & $279.9 \pm 30.3$ & $30.95 \pm 5.21$ & $3.87 \pm 0.68$ & $5.26 \pm 0.89$ \\
+Farthest & 21/21 & $279.9 \pm 30.3$ & $27.80 \pm 5.10$ & $3.43 \pm 0.69$ & $4.72 \pm 0.94$ \\
+NoTree & 21/21 & $279.9 \pm 30.3$ & $19.12 \pm 3.64$ & $2.42 \pm 0.47$ & $3.39 \pm 0.57$ \\
+Weighted & 21/21 & $303.4 \pm 32.0$ & $0.20 \pm 0.08$ & $0.02 \pm 0.01$ & $0.07 \pm 0.01$ \\
+\bottomrule
+\end{tabular}
+\par\smallskip{\tiny\shortstack{Abdul Mohiz (534658)\\Alyan Khan (534664)\\Ammar Hassan (534672)}}
+\end{table*}

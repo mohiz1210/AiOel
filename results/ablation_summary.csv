@@ -1,0 +1,5 @@
+﻿metric,n,mean,lower95,upper95,Team
+cost,21,0.0,0.0,0.0,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+expanded,21,17453.333333333332,14031.050989691696,20875.61567697497,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+runtime_ms,21,2194.659861907851,1750.7843830576123,2638.5353407580897,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+peak_bytes,21,3138730.285714286,2595832.9039054243,3681627.6675231475,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)

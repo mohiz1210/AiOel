@@ -1,0 +1,5 @@
+# Keep the exact source bytes recorded in the benchmark manifest.
+engine.py -text
+oel_instance.py -text
+run_all.py -text
+team.py -text

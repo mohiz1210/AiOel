@@ -1,0 +1,34 @@
+{
+  "scenario": 0,
+  "optimal_cost": 263.0,
+  "weighted_cost": 292.0,
+  "gap": 29.0,
+  "default_runtime": {
+    "n": 5,
+    "mean": 172.66681999899447,
+    "lower95": 164.65679415093726,
+    "upper95": 180.67684584705168
+  },
+  "weighted_runtime": {
+    "n": 5,
+    "mean": 12.298520014155656,
+    "lower95": 11.591895097110907,
+    "upper95": 13.005144931200405
+  },
+  "default_expanded": 1393,
+  "weighted_expanded": 95,
+  "members": [
+    [
+      "Abdul Mohiz",
+      "534658"
+    ],
+    [
+      "Alyan Khan",
+      "534664"
+    ],
+    [
+      "Ammar Hassan",
+      "534672"
+    ]
+  ]
+}

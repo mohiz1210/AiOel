@@ -1,0 +1,99 @@
+:root {
+  --paper: #ffffff;
+  --white: #ffffff;
+  --ink: #171717;
+  --muted: #5c4d45;
+  --line: #dccdc2;
+  --brown: #693d28;
+  --warm-brown: #a46e4d;
+}
+
+[data-testid="stAppViewBlockContainer"] {
+  max-width: 1370px;
+  padding: 2.9rem clamp(1rem, 4vw, 3.5rem) 3rem;
+}
+
+[data-testid="stHeader"] { background: var(--paper); }
+
+.fieldbook-hero {
+  padding: clamp(1.3rem, 4vw, 2.6rem) clamp(1.3rem, 4vw, 3.1rem);
+  border-radius: 20px;
+  background-color: #3a241a;
+  background-image: linear-gradient(105deg, #171311 0%, #4c2c1c 55%, transparent 100%),
+                    repeating-linear-gradient(90deg, #ffffff13 0 1px, transparent 1px 28px),
+                    repeating-linear-gradient(0deg, #ffffff13 0 1px, transparent 1px 28px);
+  color: #ffffff;
+}
+
+.fieldbook-hero h1 {
+  color: inherit;
+  font-family: Georgia, serif;
+  font-size: clamp(2.15rem, 6vw, 4.25rem);
+  font-weight: 400;
+  letter-spacing: -.045em;
+  line-height: 1.02;
+  margin: 0;
+  padding: 0;
+}
+
+[data-testid="stTabs"] [role="tablist"] { gap: clamp(.5rem, 2.5vw, 2rem); }
+[data-testid="stTabs"] [role="tab"] { font-weight: 650; min-height: 48px; }
+[data-testid="stTabs"] [role="tab"][aria-selected="true"] { color: var(--brown); }
+
+.st-key-planner_controls, .st-key-map_panel, .st-key-match_setup, .st-key-match_arena {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.st-key-planner_controls, .st-key-match_setup { border-top: 4px solid var(--brown); }
+.st-key-map_panel, .st-key-match_arena { border-top: 4px solid var(--warm-brown); }
+.st-key-planner_controls h3, .st-key-map_panel h3, .st-key-match_setup h3, .st-key-match_arena h3 {
+  font-family: Georgia, serif;
+  font-weight: 500;
+}
+.st-key-match_setup {
+  background: #f8efe8;
+}
+.st-key-match_setup [role="radiogroup"] {
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+.st-key-match_setup [role="radiogroup"] label {
+  min-height: 2.35rem;
+  padding: .25rem .5rem;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--white);
+}
+.st-key-match_setup [role="radiogroup"] label:has(input:checked) {
+  border-color: var(--brown);
+  background: #ebdacd;
+}
+.st-key-match_arena [data-testid="stMetric"] {
+  min-width: 0;
+  padding: .55rem .7rem;
+}
+.st-key-match_arena [data-testid="stMetricValue"] {
+  font-size: clamp(1rem, 1.7vw, 1.45rem);
+}
+[data-testid="stMetric"] {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--white);
+  padding: .65rem .9rem;
+}
+[data-testid="stMetricLabel"] { color: var(--muted); }
+[data-testid="stMetricValue"] { font-family: ui-monospace, Consolas, monospace; }
+[data-testid="stButton"] button {
+  border-radius: 8px;
+  font-weight: 650;
+}
+.fieldbook-credit {
+  border-top: 1px solid var(--line);
+  margin-top: 1rem;
+  padding-top: 1rem;
+  color: var(--muted);
+  font-size: .86rem;
+  line-height: 1.55;
+}
+

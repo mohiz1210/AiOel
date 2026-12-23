@@ -1,0 +1,17 @@
+\begin{table*}[!t]
+\centering\scriptsize
+\caption{All six algorithms on the official city plus 20 perturbations. Means and 95\% Student t intervals; cost uses successful solutions only; resource metrics use every attempt.}
+\begin{tabular}{lrrrrr}
+\toprule
+Method & Solved & Cost $\pm$ CI & Expanded $10^3$ & Time (s) & Peak (MiB) \\
+\midrule
+BFS & 21/21 & $418.6 \pm 50.1$ & $33.19 \pm 5.17$ & $2.95 \pm 0.50$ & $5.66 \pm 0.95$ \\
+UCS & 21/21 & $279.9 \pm 30.3$ & $35.67 \pm 5.54$ & $4.04 \pm 0.80$ & $5.91 \pm 0.83$ \\
+DLS & 0/21 & -- & $100.00 \pm 0.00$ & $9.28 \pm 0.64$ & $0.08 \pm 0.00$ \\
+IDS & 0/21 & -- & $100.00 \pm 0.00$ & $8.84 \pm 0.65$ & $0.01 \pm 0.00$ \\
+Greedy & 21/21 & $450.2 \pm 55.0$ & $0.16 \pm 0.04$ & $0.02 \pm 0.00$ & $0.06 \pm 0.01$ \\
+A* & 21/21 & $279.9 \pm 30.3$ & $1.67 \pm 0.34$ & $0.22 \pm 0.05$ & $0.39 \pm 0.09$ \\
+\bottomrule
+\end{tabular}
+\par\smallskip{\tiny\shortstack{Abdul Mohiz (534658)\\Alyan Khan (534664)\\Ammar Hassan (534672)}}
+\end{table*}

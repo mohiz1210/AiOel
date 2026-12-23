@@ -1,0 +1,188 @@
+{
+  "instance_id": "79d1e83c",
+  "members": [
+    [
+      "Abdul Mohiz",
+      "534658"
+    ],
+    [
+      "Alyan Khan",
+      "534664"
+    ],
+    [
+      "Ammar Hassan",
+      "534672"
+    ]
+  ],
+  "random_scenarios": 20,
+  "scenarios": [
+    {
+      "scenario": 0,
+      "seed": 8778052493450667765,
+      "file": "results\\scenarios\\scenario_00.json"
+    },
+    {
+      "scenario": 1,
+      "seed": 3134483380,
+      "file": "results\\scenarios\\scenario_01.json"
+    },
+    {
+      "scenario": 2,
+      "seed": 2259159899,
+      "file": "results\\scenarios\\scenario_02.json"
+    },
+    {
+      "scenario": 3,
+      "seed": 3897134998,
+      "file": "results\\scenarios\\scenario_03.json"
+    },
+    {
+      "scenario": 4,
+      "seed": 329950245,
+      "file": "results\\scenarios\\scenario_04.json"
+    },
+    {
+      "scenario": 5,
+      "seed": 1468302997,
+      "file": "results\\scenarios\\scenario_05.json"
+    },
+    {
+      "scenario": 6,
+      "seed": 2291702741,
+      "file": "results\\scenarios\\scenario_06.json"
+    },
+    {
+      "scenario": 7,
+      "seed": 3513576101,
+      "file": "results\\scenarios\\scenario_07.json"
+    },
+    {
+      "scenario": 8,
+      "seed": 2130861383,
+      "file": "results\\scenarios\\scenario_08.json"
+    },
+    {
+      "scenario": 9,
+      "seed": 1376948285,
+      "file": "results\\scenarios\\scenario_09.json"
+    },
+    {
+      "scenario": 10,
+      "seed": 4256401230,
+      "file": "results\\scenarios\\scenario_10.json"
+    },
+    {
+      "scenario": 11,
+      "seed": 1117253763,
+      "file": "results\\scenarios\\scenario_11.json"
+    },
+    {
+      "scenario": 12,
+      "seed": 3795168265,
+      "file": "results\\scenarios\\scenario_12.json"
+    },
+    {
+      "scenario": 13,
+      "seed": 558393741,
+      "file": "results\\scenarios\\scenario_13.json"
+    },
+    {
+      "scenario": 14,
+      "seed": 2529300537,
+      "file": "results\\scenarios\\scenario_14.json"
+    },
+    {
+      "scenario": 15,
+      "seed": 3416654522,
+      "file": "results\\scenarios\\scenario_15.json"
+    },
+    {
+      "scenario": 16,
+      "seed": 1552727204,
+      "file": "results\\scenarios\\scenario_16.json"
+    },
+    {
+      "scenario": 17,
+      "seed": 3434271642,
+      "file": "results\\scenarios\\scenario_17.json"
+    },
+    {
+      "scenario": 18,
+      "seed": 2947167574,
+      "file": "results\\scenarios\\scenario_18.json"
+    },
+    {
+      "scenario": 19,
+      "seed": 2920632276,
+      "file": "results\\scenarios\\scenario_19.json"
+    },
+    {
+      "scenario": 20,
+      "seed": 2026149937,
+      "file": "results\\scenarios\\scenario_20.json"
+    }
+  ],
+  "budget": {
+    "depth_limit": 160,
+    "max_expansions": 100000,
+    "memory_mb": 64.0,
+    "time_limit": 15.0
+  },
+  "rules": {
+    "wind": true,
+    "rush": false,
+    "express": false,
+    "period": 6,
+    "rush_phases": [
+      2,
+      3
+    ],
+    "rush_multiplier": 2.0,
+    "wind_vectors": [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        -1,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        -1
+      ],
+      [
+        0,
+        0
+      ]
+    ],
+    "start_phase": 0
+  },
+  "python": "3.13.9",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "packages": {
+    "numpy": "2.3.5",
+    "scipy": "1.16.3",
+    "matplotlib": "3.10.6",
+    "streamlit": "1.67.0",
+    "plotly": "6.3.0"
+  },
+  "cost_map_speedup": 26.894581385019062,
+  "experiment_seconds": 782.5693804000039,
+  "source_sha256": {
+    "engine.py": "1268315dcd83654b5e02cc7071e45f6b74f3fc705b6422ba94a7be850d4fbbda",
+    "run_all.py": "be300b91a1d1fdcbf2729afd600cdff836b1b8a1482f9953301bace1e788fc93",
+    "oel_instance.py": "de4d21e8c28dc229fb94cc05eb20db27fd3e24b9c744edb3105bf5432ad217cd",
+    "team.py": "faba323a7ae2a8aa83f5e9286773378bbdc65d0c218632d08583a3a41cce0501"
+  },
+  "note": "Timing includes tracemalloc overhead. Setup is separately measured. Cost intervals condition on successful runs; resource intervals include all attempts. Random worlds share official obstacle topology and are not independent city samples."
+}

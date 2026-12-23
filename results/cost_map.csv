@@ -1,0 +1,3 @@
+﻿method,repetitions,n,mean,lower95,upper95,Team
+Vectorized,100,7,0.01661671417033566,0.01642320846591901,0.01681021987475231,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+Python loop,100,7,0.44689957160569194,0.43926640566728337,0.4545327375441005,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)

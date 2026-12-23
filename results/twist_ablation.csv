@@ -1,0 +1,5 @@
+﻿configuration,algorithm,heuristic,status,cost,expanded,generated,runtime_ms,peak_bytes,frontier_peak,steps,iterations,Team
+Wind baseline,A*,RTT,Solved,263.0,1393,5576,187.93880002340302,544224,738,97,0,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+No wind,A*,RTT,Solved,236.0,230,991,31.50330000789836,112516,479,81,0,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+Optional rush,A*,RTT,Solved,288.0,2191,8694,261.17559999693185,403196,744,107,0,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
+Optional rush and proposed express,A*,RTT,Solved,285.0,4147,18466,576.8839999800548,1033208,1548,107,0,Abdul Mohiz (534658) | Alyan Khan (534664) | Ammar Hassan (534672)
