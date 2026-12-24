@@ -1,4 +1,4 @@
-function createCity(THREE, OrbitControls, {view, grid, depot, destination, frames, colors, terrain, tags, bounds}) {
+function createCity(THREE, OrbitControls, {view, grid, depot, destination, frames, colors, terrain, tags, bounds, numVehicles = 1}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#e9e1d7');
   const renderer = new THREE.WebGLRenderer({canvas: view, antialias: true});
@@ -112,11 +112,12 @@ function createCity(THREE, OrbitControls, {view, grid, depot, destination, frame
       const from = frames[index - 1]?.[actor];
       const to = frame[actor];
       if (from && to && (from[0] !== to[0] || from[1] !== to[1])) {
-        const lane = actor === 0 ? -.085 : .085;
-        const height = actor === 0 ? .025 : .032;
+        const isVehicle = actor < numVehicles;
+        const lane = isVehicle ? -.085 * (1 + actor * .35) : .085 * (1 + (actor - numVehicles) * .45);
+        const height = isVehicle ? .025 + actor * .003 : .032 + (actor - numVehicles) * .004;
         const dx = to[1] - from[1], dz = to[0] - from[0];
         const length = Math.hypot(dx, dz);
-        const spans = actor === 0 ? [[.5, 1.02]] : [[.25, .4], [.75, .4]];
+        const spans = isVehicle ? [[.5, 1.02]] : [[.25, .4], [.75, .4]];
         for (const [along, fraction] of spans) {
           cell.position.set(from[1] + dx * along + lane * Math.abs(dz), height,
                             from[0] + dz * along + lane * Math.abs(dx));
@@ -136,7 +137,7 @@ function createCity(THREE, OrbitControls, {view, grid, depot, destination, frame
     return {mesh, offsets};
   }
 
-  const cars = frames.length ? colors.map((color, index) => makeCar(color, index === 0)) : [];
+  const cars = frames.length ? colors.map((color, index) => makeCar(color, index < numVehicles)) : [];
   const trails = cars.map((_, index) => makeTrail(index, colors[index]));
   tags.forEach((tag, index) => { tag.style.background = colors[index]; });
   const labelPoint = new THREE.Vector3();
@@ -203,17 +204,18 @@ function createCity(THREE, OrbitControls, {view, grid, depot, destination, frame
 
   function setFrame(step, smooth) {
     cancelAnimationFrame(animation);
-    const collision = frames[step]?.[1] && frames[step][0].every((axis, index) => axis === frames[step][1][index]);
+    const frame = frames[step] || [];
     const moves = [];
     cars.forEach((car, actor) => {
       const {mesh, offsets} = trails[actor];
       mesh.count = offsets[step];
-      const point = frames[step][actor];
+      const point = frame[actor];
       car.visible = Boolean(point);
       if (!point) return;
       const animate = smooth && step === currentStep + 1 && frames[currentStep][actor];
       const [row, column] = point;
-      const target = new THREE.Vector3(column + (collision ? (actor ? .25 : -.25) : 0), .015, row);
+      const sameCellIndex = frame.slice(0, actor).filter(p => p && p[0] === row && p[1] === column).length;
+      const target = new THREE.Vector3(column + (sameCellIndex ? .22 * sameCellIndex : 0), .015, row);
       car.rotation.y = heading(step, actor);
       if (animate && !car.position.equals(target)) moves.push({car, from: car.position.clone(), target});
       else car.position.copy(target);

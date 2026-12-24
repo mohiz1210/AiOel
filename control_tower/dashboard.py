@@ -21,8 +21,9 @@ def project_router():
 
 def show_network(model):
     roots = [node for node, parents in model.parents.items() if not parents]
+    span = max(1, len(roots) - 1)
     points = {node: (index, 2) for index, node in enumerate(roots)}
-    points.update(congestion=(2.25, 1), delay=(1.5, 0))
+    points.update(congestion=(span * 0.72, 1), delay=(span * 0.5, 0))
     fig = go.Figure()
     for parent, child in model.edges():
         x, y = points[parent]
@@ -32,7 +33,7 @@ def show_network(model):
     fig.add_scatter(x=[p[0] for p in points.values()], y=[p[1] for p in points.values()],
                     text=[node.replace('_', ' ').title() for node in points], textposition='top center',
                     mode='markers+text', marker={'size': 30, 'color': '#693d28'}, hoverinfo='text')
-    fig.update_xaxes(visible=False, range=[-.65, 3.65])
+    fig.update_xaxes(visible=False, range=[-.65, span + .65])
     fig.update_yaxes(visible=False, range=[-.35, 2.45])
     fig.update_layout(height=320, margin={'t': 25, 'b': 34, 'l': 10, 'r': 10})
     fig.add_annotation(text=STAMP, xref='paper', yref='paper', x=.5, y=-.09, showarrow=False,
@@ -64,13 +65,20 @@ def operations(router):
                                   format_func={'C0': 'C0 · OEL planning', 'C1': 'C1 · Add scheduling',
                                                'C2': 'C2 · Add risk-aware routing'}.get)
         disruptions = third.checkbox('Apply instance disruptions', True)
+        v_col, cap_col, r_col = st.columns(3)
+        fleet_size = v_col.number_input('Vehicles', 1, 8, int(router.settings['fleet_size']))
+        vehicle_capacity = cap_col.number_input('Vehicle capacity', 1, 6, int(router.settings['vehicle_capacity']))
+        num_rivals = r_col.number_input('Rivals', 1, 5, 2)
         run = st.form_submit_button('Run day', type='primary')
     if run:
         for key in ('tower_day', 'tower_map_slot'):
             st.session_state.pop(key, None)
         try:
             with st.spinner('Scheduling and routing the fleet…'):
-                st.session_state.tower_day = simulate_day(router, seed, config, disruptions=disruptions)
+                active_router = router.with_fleet(fleet_size=fleet_size, vehicle_capacity=vehicle_capacity)
+                st.session_state.tower_day = simulate_day(
+                    active_router, seed, config, disruptions=disruptions, num_rivals=int(num_rivals)
+                )
         except (ValueError, ImportError) as error:
             st.error(str(error))
     result = st.session_state.get('tower_day')
@@ -85,8 +93,9 @@ def operations(router):
         # Start with a trip where both actors move so their paths are visible right away.
         def replay_priority(trip):
             frames = trip['Replay']
-            vehicle, rival = zip(*frames)
-            has_chase = len(set(vehicle)) > 1 and len(set(rival) - {None}) > 1
+            vehicle = [frame[0] for frame in frames]
+            rivals = [pos for frame in frames for pos in frame[1:] if pos is not None]
+            has_chase = len(set(vehicle)) > 1 and len(set(rivals)) > 1
             return has_chase, len(frames)
 
         slots = sorted({trip['Slot'] for trip in trips.values()})
@@ -95,12 +104,17 @@ def operations(router):
         slot = slot_col.selectbox('Map slot', slots, index=slots.index(first_trip['Slot']), key='tower_map_slot')
         in_slot = [key for key, trip in trips.items() if trip['Slot'] == slot]
         locations = {parcel.id: parcel.location for parcel in result.parcels}
-        default = max(in_slot, key=lambda key: replay_priority(trips[key]))
+        options = ['ALL', *in_slot]
         selected = trip_col.selectbox(
-            'Delivery trip', in_slot, index=in_slot.index(default),
-            format_func=lambda key: f"Vehicle {trips[key]['Vehicle']} → {locations[key]}",
+            'Delivery trip', options, index=0,
+            format_func=lambda key: ('All vehicles in slot' if key == 'ALL'
+                                     else f"Vehicle {trips[key]['Vehicle']} → {locations[key]}"),
         )
-        show_map(router.city, trip=trips[selected], destination=locations[selected])
+        if selected == 'ALL':
+            slot_trips = [trips[key] for key in in_slot]
+            show_map(router.city, trips=slot_trips, destinations=[locations[key] for key in in_slot])
+        else:
+            show_map(router.city, trip=trips[selected], destination=locations[selected])
     else:
         show_map(router.city, message='Run a day again to load movement for the map.' if result.deliveries
                  else 'No deliveries were attempted for this run.')
@@ -110,7 +124,7 @@ def operations(router):
         st.dataframe(result.changes, hide_index=True)
     st.subheader('Parcel outcomes')
     attempted = {row['Parcel']: {key: value for key, value in row.items()
-                                if key not in ('Route', 'Rival route', 'Replay')} for row in result.deliveries}
+                                if key not in ('Route', 'Rival route', 'Rival routes', 'Replay')} for row in result.deliveries}
     st.dataframe([attempted.get(parcel.id, {'Parcel': parcel.id, 'Status': 'Unscheduled', 'Team': STAMP})
                   for parcel in result.parcels], hide_index=True)
 
@@ -121,11 +135,16 @@ def scheduling(router):
         seed = first.number_input('Parcel seed', 0, 10**9, 658)
         dataset = second.radio('Load', ('Daily', 'Stress'))
         method = third.radio('Solver', ('Backtracking with MRV', 'Min-conflicts'))
+        v_col, cap_col = st.columns(2)
+        fleet_size = v_col.number_input('Vehicles', 1, 8, int(router.settings['fleet_size']), key='sched_vehicles')
+        vehicle_capacity = cap_col.number_input('Vehicle capacity', 1, 6, int(router.settings['vehicle_capacity']),
+                                                key='sched_capacity')
         run = st.form_submit_button('Build schedule', type='primary')
     if run:
         with st.spinner('Solving the fleet schedule…'):
-            parcels = generate_parcels(router, seed, stress=dataset == 'Stress')
-            problem = FleetProblem(router, parcels)
+            active_router = router.with_fleet(fleet_size=fleet_size, vehicle_capacity=vehicle_capacity)
+            parcels = generate_parcels(active_router, seed, stress=dataset == 'Stress')
+            problem = FleetProblem(active_router, parcels)
             result = (problem.backtracking(limit=3000) if method == 'Backtracking with MRV'
                       else problem.min_conflicts(seed, limit=320))
             st.session_state.tower_schedule_result = (parcels, result)
@@ -145,7 +164,21 @@ def scheduling(router):
 
 
 def risk_analysis(router):
-    model = DelayModel(router.settings['bn_extra_causes'])
+    default_causes = list(router.settings['bn_extra_causes'])
+    extra_pool = list(dict.fromkeys(
+        default_causes + ['road_works', 'vehicle_fault', 'signal_failure', 'wind_gust', 'driver_fatigue']
+    ))
+    selected_causes = st.multiselect(
+        'Additional delay causes',
+        extra_pool,
+        default=default_causes,
+        format_func=lambda name: name.replace('_', ' ').title(),
+        key='tower_causes',
+    )
+    if not selected_causes:
+        st.info('Select at least one additional delay cause to build the Bayesian network.')
+        return
+    model = DelayModel(selected_causes)
     show_network(model)
     label = st.selectbox('Risk query', [query[0] for query in model.queries()])
     _, target, evidence = next(query for query in model.queries() if query[0] == label)

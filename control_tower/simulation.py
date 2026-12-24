@@ -51,21 +51,22 @@ def _baseline(router, parcels, slot, launches):
     return assignments
 
 
-def _travel(router, start, goal, *, slot, risk, blocked, rival, seed):
+def _travel(router, start, goal, *, slot, risk, blocked, rivals, seed):
     rng = Random(seed)
     city = router.city
     position = start
     phase = slot % city.rules.period
     total = elapsed = replans = 0
     path = [start]
-    opponent = rival
-    rival_path = [opponent] if opponent is not None else []
-    frames = [(position, opponent)]
+    opponents = list(rivals)
+    rival_paths = [[opp] if opp is not None else [] for opp in opponents]
+    frames = [(position, *opponents)]
 
     def finished(status):
-        return float(total), status, replans, tuple(path), opponent, tuple(rival_path), tuple(frames)
+        return (float(total), status, replans, tuple(path), tuple(opponents),
+                tuple(tuple(rp) for rp in rival_paths), tuple(frames))
 
-    if rival is not None and position == rival:
+    if any(opp is not None and position == opp for opp in opponents):
         return finished('Intercepted')
     while position != goal and elapsed < SLOT_BUDGET:
         try:
@@ -75,10 +76,14 @@ def _travel(router, start, goal, *, slot, risk, blocked, rival, seed):
         if result['status'] != 'Solved':
             return finished(result['status'])
         # Opponent positions are kept in the active component when roads close.
-        if opponent is not None and model.cell(opponent) not in model.component:
-            opponent = None
-            frames.append((position, opponent))
-        chase = RivalGame(model, kind='interceptor') if opponent is not None else None
+        changed = False
+        for i, opp in enumerate(opponents):
+            if opp is not None and model.cell(opp) not in model.component:
+                opponents[i] = None
+                changed = True
+        if changed:
+            frames.append((position, *opponents))
+        chase = RivalGame(model, kind='interceptor') if any(opp is not None for opp in opponents) else None
         state = model.initial
         slipped = False
         for destination, action in zip(result['route'][1:], result['actions']):
@@ -102,15 +107,21 @@ def _travel(router, start, goal, *, slot, risk, blocked, rival, seed):
             position = model.point(destination[0])
             phase = destination[2]
             for point in points:
-                frames.append((point, opponent))
-                if point == opponent:
+                frames.append((point, *opponents))
+                if any(opp is not None and point == opp for opp in opponents):
                     return finished('Intercepted')
-            if opponent is not None and position != goal:
-                opponent = model.point(chase.rival_reply(destination, model.cell(opponent)))
-                rival_path.append(opponent)
-                frames.append((position, opponent))
-                if opponent == position:
-                    return finished('Intercepted')
+            if chase is not None and position != goal:
+                moved_any = False
+                for i, opp in enumerate(opponents):
+                    if opp is not None:
+                        next_opp = model.point(chase.rival_reply(destination, model.cell(opp)))
+                        opponents[i] = next_opp
+                        rival_paths[i].append(next_opp)
+                        moved_any = True
+                if moved_any:
+                    frames.append((position, *opponents))
+                    if any(opp is not None and opp == position for opp in opponents):
+                        return finished('Intercepted')
             state = destination
             if slipped or elapsed >= SLOT_BUDGET:
                 break
@@ -118,9 +129,11 @@ def _travel(router, start, goal, *, slot, risk, blocked, rival, seed):
     return finished(status)
 
 
-def simulate_day(router, seed, configuration='C2', *, disruptions=True, risk_model=None):
+def simulate_day(router, seed, configuration='C2', *, disruptions=True, risk_model=None, num_rivals=1):
     if configuration not in ('C0', 'C1', 'C2'):
         raise ValueError('Configuration must be C0, C1, or C2.')
+    if not 1 <= num_rivals <= 5:
+        raise ValueError('Number of rivals must be between 1 and 5.')
     parcels = generate_parcels(router, seed)
     settings = router.settings
     horizon = settings['horizon_slots']
@@ -141,7 +154,8 @@ def simulate_day(router, seed, configuration='C2', *, disruptions=True, risk_mod
     candidates = sorted(city.point(cell) for cell in city.component if city.point(cell) != city.start)
     distance_to_depot = lambda cell: sum(abs(a - b) for a, b in zip(city.start, cell))
     nearby = [cell for cell in candidates if 2 <= distance_to_depot(cell) <= 5]
-    opponent = rng.choice(nearby or candidates)
+    pool = nearby if len(nearby) >= num_rivals else candidates
+    opponents = tuple(rng.sample(pool, min(num_rivals, len(pool))))
     for slot in range(horizon):
         event = events.get(slot)
         if event:
@@ -202,12 +216,12 @@ def simulate_day(router, seed, configuration='C2', *, disruptions=True, risk_mod
             for location, drops in by_destination.items():
                 start = positions.get(vehicle, city.start)
                 if slot < swarm_until:
-                    nearest = sorted(candidates, key=lambda point: (
-                        sum(abs(a - b) for a, b in zip(start, point)), point))
-                    opponent = next(point for point in nearest if point != start)
-                cost, status, replans, path, opponent, rival_path, frames = _travel(
+                    nearest = [point for point in sorted(candidates, key=lambda point: (
+                        sum(abs(a - b) for a, b in zip(start, point)), point)) if point != start]
+                    opponents = tuple(nearest[:len(opponents)])
+                cost, status, replans, path, opponents, rival_paths, frames = _travel(
                     router, start, location, slot=slot, risk=multiplier, blocked=tuple(blocked),
-                    rival=opponent, seed=seed * 100_000 + slot * 1000 + vehicle * 50 + drops[0].id,
+                    rivals=opponents, seed=seed * 100_000 + slot * 1000 + vehicle * 50 + drops[0].id,
                 )
                 slot_cost += cost
                 if status == 'On time' and slot_cost > SLOT_BUDGET:
@@ -218,7 +232,8 @@ def simulate_day(router, seed, configuration='C2', *, disruptions=True, risk_mod
                     deliveries.append({'Parcel': parcel.id, 'Vehicle': vehicle + 1, 'Slot': slot,
                                        'Status': status, 'Travel cost': cost if index == 0 else 0,
                                        'Replans': replans if index == 0 else 0, 'Route': path if index == 0 else (),
-                                       'Rival route': rival_path if index == 0 else (),
+                                       'Rival route': rival_paths[0] if (index == 0 and rival_paths) else (),
+                                       'Rival routes': rival_paths if index == 0 else (),
                                        'Replay': frames if index == 0 else (),
                                        'Team': STAMP})
                     outstanding.pop(parcel.id)

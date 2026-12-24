@@ -9,24 +9,31 @@ class DelayModel:
     def __init__(self, extra_causes, *, seed=79, observations=20_000):
         if observations < 2_000:
             raise ValueError('Fit the model with at least 2,000 simulated observations.')
-        first, second = extra_causes
-        self.parents = {
-            'weather': (), 'rush_hour': (), first: (), second: (),
-            'congestion': ('rush_hour', second),
-            'delay': ('weather', 'rush_hour', 'congestion', first, second),
-        }
+        extras = list(dict.fromkeys(c for c in extra_causes if c not in ('weather', 'rush_hour', 'congestion', 'delay')))
+        if not extras:
+            raise ValueError('Provide at least one extra cause.')
+        congestion_extras = tuple(extras[1::2]) if len(extras) >= 2 else (extras[0],)
+        self.parents = {'weather': (), 'rush_hour': ()}
+        for cause in extras:
+            self.parents[cause] = ()
+        self.parents['congestion'] = ('rush_hour', *congestion_extras)
+        self.parents['delay'] = ('weather', 'rush_hour', 'congestion', *extras)
         rng = np.random.default_rng(seed)
         samples = {
             'weather': rng.random(observations) < .28,
             'rush_hour': rng.random(observations) < .35,
-            first: rng.random(observations) < .19,
-            second: rng.random(observations) < .25,
         }
-        samples['congestion'] = rng.random(observations) < (
-            .08 + .55 * samples['rush_hour'] + .22 * samples[second]
-        )
-        signal = (-3.1 + 2.0 * samples['weather'] + .55 * samples['rush_hour']
-                  + 1.65 * samples['congestion'] + 1.55 * samples[first] + .9 * samples[second])
+        for idx, cause in enumerate(extras):
+            rate = .19 if idx % 2 == 0 else .25
+            samples[cause] = rng.random(observations) < rate
+        congestion_prob = .08 + .55 * samples['rush_hour']
+        for cause in congestion_extras:
+            congestion_prob = congestion_prob + (.22 / len(congestion_extras)) * samples[cause]
+        samples['congestion'] = rng.random(observations) < np.clip(congestion_prob, 0.0, 0.98)
+        signal = -3.1 + 2.0 * samples['weather'] + .55 * samples['rush_hour'] + 1.65 * samples['congestion']
+        for idx, cause in enumerate(extras):
+            weight = 1.55 if idx % 2 == 0 else .9
+            signal = signal + weight * samples[cause]
         samples['delay'] = rng.random(observations) < (1 / (1 + np.exp(-signal)))
         self.observations = observations
         self.tables = {}

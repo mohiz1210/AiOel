@@ -44,11 +44,9 @@
       <h1 id="title">City map</h1>
       <button id="zoom" type="button" hidden>Full city</button>
     </header>
-    <div class="viewport">
+    <div class="viewport" id="viewport">
       <canvas id="map" role="img" aria-labelledby="title" aria-describedby="positions"></canvas>
       <canvas id="city" role="img" aria-labelledby="title" aria-describedby="positions" hidden></canvas>
-      <span class="car-tag" aria-hidden="true" hidden>V</span>
-      <span class="car-tag" aria-hidden="true" hidden>R</span>
     </div>
     <p id="map-help">Loading the 3D city…</p>
     <div class="controls" id="controls" hidden>
@@ -69,9 +67,21 @@
   <script>
     __CITY_SCENE__
 
-    const {grid, depot, destination, frames, vehicle, outcome, message, stamp, colors} =
+    const {grid, depot, destination, frames, vehicle, outcome, message, stamp, colors,
+           numVehicles = 1, actorLabels, actorNames} =
       JSON.parse(document.getElementById('replay-data').textContent);
-    const [vehicleColor, rivalColor] = colors;
+    const viewport = document.getElementById('viewport');
+    const labels = actorLabels || colors.map((_, i) => i < numVehicles ? (numVehicles > 1 ? `V${i + 1}` : 'V') : `R${i - numVehicles + 1}`);
+    const names = actorNames || colors.map((_, i) => i < numVehicles ? `Vehicle ${i + 1}` : `Rival ${i - numVehicles + 1}`);
+    const carTags = labels.map(text => {
+      const tag = document.createElement('span');
+      tag.className = 'car-tag';
+      tag.setAttribute('aria-hidden', 'true');
+      tag.hidden = true;
+      tag.textContent = text;
+      viewport.appendChild(tag);
+      return tag;
+    });
     const terrain = [
       ['Wall', '#8c8984'], ['Road', '#292725'], ['Grass', '#b7c7a7'],
       ['Mud', '#c8ac95'], ['Water', '#b4d1dc'],
@@ -200,17 +210,15 @@
       }
 
       if (frames.length) {
-        trail(0, vehicleColor);
-        trail(1, rivalColor);
+        colors.forEach((color, actor) => trail(actor, color));
       }
       landmark(depot, '#fff', false);
       landmark(destination, '#ffcf65', true);
       if (frames.length) {
-        const [courier, rival] = frames[step];
-        const near = rival && Math.hypot(courier[0] - rival[0], courier[1] - rival[1]) * size < 20;
-        const offset = near ? (courier[1] <= rival[1] ? 9 : -9) : 0;
-        marker(courier, vehicleColor, 'V', -offset);
-        marker(rival, rivalColor, 'R', offset);
+        const frame = frames[step];
+        colors.forEach((color, actor) => {
+          marker(frame[actor], color, labels[actor], 0);
+        });
       }
     }
 
@@ -218,11 +226,15 @@
       if (city) city.setFrame(step, smooth);
       else draw();
       if (!frames.length) return;
-      const [courier, rival] = frames[step];
+      const frame = frames[step];
       timeline.value = step;
       byId('step').textContent = `Step ${step} / ${last}`;
-      positions.textContent = `Vehicle ${vehicle} (${courier.join(', ')}) · Rival ${rival ? `(${rival.join(', ')})` : 'inactive'}`;
-      if (step === last) positions.textContent += ` · ${outcome}`;
+      const summary = names.map((name, i) => {
+        const pos = frame[i];
+        return `${name} ${pos ? `(${pos.join(', ')})` : 'inactive'}`;
+      }).join(' · ');
+      positions.textContent = summary;
+      if (step === last && outcome) positions.textContent += ` · ${outcome}`;
     }
 
     function pause() {
@@ -243,7 +255,7 @@
     }
 
     for (const [label, color] of [
-      ...(frames.length ? [[`Vehicle ${vehicle}`, vehicleColor], ['Rival', rivalColor], ['Stop', '#ffcf65']] : []),
+      ...(frames.length ? [...names.map((n, i) => [n, colors[i]]), ['Stop', '#ffcf65']] : []),
       ['Depot', '#fff'], ...terrain,
     ]) {
       const item = document.createElement('span');
@@ -294,7 +306,8 @@
       view.hidden = false;
       city = createCity(THREE, OrbitControls, {
         view, grid, depot, destination, frames, colors, terrain,
-        tags: document.querySelectorAll('.car-tag'),
+        tags: carTags,
+        numVehicles,
         bounds: fullCity ? cityBounds : tripBounds,
       });
       canvas.hidden = true;

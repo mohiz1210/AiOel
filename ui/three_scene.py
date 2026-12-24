@@ -175,8 +175,8 @@ if (DATA.gameMode) {
 const stage = document.querySelector('#stage');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#181312');
-const renderer = new THREE.WebGLRenderer({antialias: true});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 stage.appendChild(renderer.domElement);
@@ -189,7 +189,7 @@ const {terrainColors, wallColor, courierColor: routeColor, rivalColor} = DATA;
 const costs = DATA.terrainNames.map(name => DATA.terrainCosts[name]);
 const maxCost = Math.max(...costs);
 const tileHeights = DATA.grid.map(row => row.map(kind =>
-  kind < 0 ? .12 : .2 + 4.8 * costs[kind] / maxCost
+  kind < 0 ? 3.4 : .25 + 4.4 * costs[kind] / maxCost
 ));
 const railY = 5.75;
 
@@ -223,45 +223,95 @@ const board = new THREE.Mesh(
 board.position.set(center, -.36, center);
 scene.add(board);
 
-const columns = new THREE.InstancedMesh(
-  new THREE.BoxGeometry(1.76, 1, 1.76),
-  new THREE.MeshStandardMaterial({roughness: .78}),
-  N * N
-);
-const tile = new THREE.Object3D();
-const tileColors = [...terrainColors, wallColor].map(color => new THREE.Color(color));
+const terrainSpecs = [
+  { // 0: Road — wide flat asphalt slab
+    geometry: new THREE.BoxGeometry(1.88, 1, 1.88),
+    material: new THREE.MeshStandardMaterial({color: terrainColors[0], roughness: .92, metalness: .05}),
+    rotY: 0,
+  },
+  { // 1: Grass — hexagonal turf prism
+    geometry: new THREE.CylinderGeometry(.86, .94, 1, 6),
+    material: new THREE.MeshStandardMaterial({color: terrainColors[1], roughness: .75, metalness: .02}),
+    rotY: Math.PI / 6,
+  },
+  { // 2: Mud — tapered rough pyramid/mound
+    geometry: new THREE.CylinderGeometry(.52, .96, 1, 4),
+    material: new THREE.MeshStandardMaterial({color: terrainColors[2], roughness: .96, metalness: .0}),
+    rotY: Math.PI / 4,
+  },
+  { // 3: Water — glossy smooth cylinder
+    geometry: new THREE.CylinderGeometry(.82, .82, 1, 16),
+    material: new THREE.MeshStandardMaterial({
+      color: terrainColors[3], roughness: .14, metalness: .3, emissive: new THREE.Color('#0a3d62'), emissiveIntensity: .35
+    }),
+    rotY: 0,
+  },
+  { // 4: Wall — tall metallic-slate octagonal barrier
+    geometry: new THREE.CylinderGeometry(.56, .78, 1, 8),
+    material: new THREE.MeshStandardMaterial({
+      color: '#4a4e59', roughness: .38, metalness: .55, emissive: new THREE.Color('#1c1418'), emissiveIntensity: .25
+    }),
+    rotY: Math.PI / 8,
+  },
+];
+
+const buckets = terrainSpecs.map(() => []);
 for (let row = 0; row < N; row++) {
   for (let col = 0; col < N; col++) {
     const kind = DATA.grid[row][col];
-    const height = tileHeights[row][col];
-    const index = row * N + col;
-    tile.position.set(col * spacing, height / 2, row * spacing);
-    tile.scale.set(1, height, 1);
-    tile.updateMatrix();
-    columns.setMatrixAt(index, tile.matrix);
-    columns.setColorAt(index, tileColors[kind < 0 ? 4 : kind]);
+    buckets[kind < 0 ? 4 : kind].push([row, col]);
   }
 }
-scene.add(columns);
+
+const tile = new THREE.Object3D();
+const terrainMeshes = [];
+terrainSpecs.forEach((spec, bucketIdx) => {
+  const cells = buckets[bucketIdx];
+  if (!cells.length) return;
+  const mesh = new THREE.InstancedMesh(spec.geometry, spec.material, cells.length);
+  mesh.userData.cells = cells;
+  cells.forEach(([row, col], idx) => {
+    const height = tileHeights[row][col];
+    tile.position.set(col * spacing, height / 2, row * spacing);
+    tile.rotation.set(0, spec.rotY, 0);
+    tile.scale.set(1, height, 1);
+    tile.updateMatrix();
+    mesh.setMatrixAt(idx, tile.matrix);
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  scene.add(mesh);
+  terrainMeshes.push(mesh);
+});
 
 const readout = document.querySelector('#cell-readout');
 const ray = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
-renderer.domElement.addEventListener('pointermove', event => {
+let pendingPointer = null;
+let raycastRaf = 0;
+function runRaycast() {
+  raycastRaf = 0;
+  if (!pendingPointer) return;
   const bounds = renderer.domElement.getBoundingClientRect();
-  pointer.set((event.clientX - bounds.left) / bounds.width * 2 - 1,
-    1 - (event.clientY - bounds.top) / bounds.height * 2);
+  if (!bounds.width || !bounds.height) return;
+  pointer.set((pendingPointer.x - bounds.left) / bounds.width * 2 - 1,
+    1 - (pendingPointer.y - bounds.top) / bounds.height * 2);
   ray.setFromCamera(pointer, camera);
-  const hit = ray.intersectObject(columns, false)[0];
+  const hit = ray.intersectObjects(terrainMeshes, false)[0];
   readout.hidden = !hit;
   if (!hit) return;
-  const row = Math.floor(hit.instanceId / N);
-  const col = hit.instanceId % N;
+  const [row, col] = hit.object.userData.cells[hit.instanceId];
   const kind = DATA.grid[row][col];
   const terrain = kind < 0 ? 'Wall' : `${kind === 3 ? 'Water' : DATA.terrainNames[kind]} · cost ${costs[kind]}`;
   readout.textContent = `(${row}, ${col}) · ${terrain}`;
+}
+renderer.domElement.addEventListener('pointermove', event => {
+  pendingPointer = {x: event.clientX, y: event.clientY};
+  if (!raycastRaf) raycastRaf = requestAnimationFrame(runRaycast);
 });
-renderer.domElement.addEventListener('pointerleave', () => { readout.hidden = true; });
+renderer.domElement.addEventListener('pointerleave', () => {
+  pendingPointer = null;
+  readout.hidden = true;
+});
 
 function labelSprite(text, color) {
   const canvas = document.createElement('canvas');
@@ -329,21 +379,30 @@ function surfacePoint([row, col]) {
 const courierPath = DATA.route.map(DATA.gameMode ? surfacePoint : railPoint);
 const rivalPath = DATA.opponentRoute.map(surfacePoint);
 function drawRoute(points) {
+  if (points.length < 2) return;
+  const segments = [];
+  const up = new THREE.Vector3(0, 1, 0);
+  const delta = new THREE.Vector3();
+  for (let i = 1; i < points.length; i++) {
+    delta.subVectors(points[i], points[i - 1]);
+    const length = delta.length();
+    if (length > 0) segments.push([points[i - 1], points[i], length]);
+  }
+  if (!segments.length) return;
   const geometry = new THREE.CylinderGeometry(.095, .095, 1, 8);
   const material = new THREE.MeshBasicMaterial({color: routeColor});
-  const up = new THREE.Vector3(0, 1, 0);
-  for (let i = 1; i < points.length; i++) {
-    const start = points[i - 1];
-    const end = points[i];
-    const delta = end.clone().sub(start);
-    const length = delta.length();
-    if (!length) continue;
-    const rail = new THREE.Mesh(geometry, material);
-    rail.position.copy(start).lerp(end, .5);
-    rail.scale.y = length + .04;
-    rail.quaternion.setFromUnitVectors(up, delta.normalize());
-    scene.add(rail);
-  }
+  const mesh = new THREE.InstancedMesh(geometry, material, segments.length);
+  const dummy = new THREE.Object3D();
+  segments.forEach(([start, end, length], idx) => {
+    delta.subVectors(end, start).normalize();
+    dummy.position.copy(start).lerp(end, .5);
+    dummy.scale.set(1, length + .04, 1);
+    dummy.quaternion.setFromUnitVectors(up, delta);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(idx, dummy.matrix);
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  scene.add(mesh);
 }
 
 if (!DATA.gameMode) drawRoute(courierPath);
@@ -411,12 +470,13 @@ function updateFollow() {
 }
 
 const overviewTarget = new THREE.Vector3(center, 1.4, center);
-const overviewDirection = new THREE.Vector3(.79, 1.45, 1.02).normalize();
+const overviewDirection = new THREE.Vector3(.82, 1.08, .96).normalize();
+const followDirection = new THREE.Vector3(.72, .88, .92).normalize();
 function overview() {
   follow = false;
   previousFollowPoint = null;
   updateFollow();
-  const distance = Math.max(20, span * 1.65 / Math.min(1, camera.aspect));
+  const distance = Math.max(20, span * 1.45 / Math.min(1, camera.aspect));
   controls.target.copy(overviewTarget);
   camera.position.copy(overviewTarget).addScaledVector(overviewDirection, Math.min(distance, 415));
   controls.update();
@@ -424,6 +484,7 @@ function overview() {
 
 const followPoint = new THREE.Vector3();
 const cameraOffset = new THREE.Vector3();
+const followDelta = new THREE.Vector3();
 function getFollowPoint() {
   followPoint.copy(courier.group.position);
   if (rival) followPoint.lerp(rival.group.position, .5);
@@ -431,19 +492,19 @@ function getFollowPoint() {
 }
 
 function followDistance() {
-  if (!rival) return 27;
+  if (!rival) return 32;
   const verticalHalfFov = THREE.MathUtils.degToRad(camera.getEffectiveFOV() / 2);
   const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * camera.aspect);
   const halfSeparation = courier.group.position.distanceTo(rival.group.position) / 2;
-  const radius = halfSeparation + 3;
-  return Math.max(24, radius / Math.sin(Math.min(verticalHalfFov, horizontalHalfFov)));
+  const radius = halfSeparation + 4;
+  return Math.max(28, radius / Math.sin(Math.min(verticalHalfFov, horizontalHalfFov)));
 }
 
 function focusCourier() {
   const target = getFollowPoint();
   const distance = followDistance();
   controls.target.copy(target);
-  camera.position.copy(target).addScaledVector(overviewDirection, distance);
+  camera.position.copy(target).addScaledVector(followDirection, distance);
   controls.update();
   previousFollowPoint = target.clone();
 }
@@ -492,15 +553,36 @@ function locationText(beacon) {
   return `Row ${Math.round(z / spacing)} · Col ${Math.round(x / spacing)}`;
 }
 
+let lastCoordsText = '';
+let lastRivalText = '';
+let lastStepText = '';
+let lastProgressPct = -1;
+
 function updateCourier() {
   updateAgent(courier, courierPath, agentTrail);
-  coordsEl.textContent = `Courier · ${locationText(courier)}`;
+  const coordsText = `Courier · ${locationText(courier)}`;
+  if (coordsText !== lastCoordsText) {
+    lastCoordsText = coordsText;
+    coordsEl.textContent = coordsText;
+  }
   if (rival) {
     updateAgent(rival, rivalPath, rivalTrail, true);
-    rivalCoordsEl.textContent = `Rival · ${locationText(rival)}`;
+    const rivalText = `Rival · ${locationText(rival)}`;
+    if (rivalText !== lastRivalText) {
+      lastRivalText = rivalText;
+      rivalCoordsEl.textContent = rivalText;
+    }
   }
-  stepEl.textContent = `${rival ? 'Step' : 'Move'} ${Math.floor(routeProgress)} / ${nRoute}`;
-  progressEl.style.width = `${nRoute ? routeProgress / nRoute * 100 : 100}%`;
+  const stepText = `${rival ? 'Step' : 'Move'} ${Math.floor(routeProgress)} / ${nRoute}`;
+  if (stepText !== lastStepText) {
+    lastStepText = stepText;
+    stepEl.textContent = stepText;
+  }
+  const progressPct = Math.round((nRoute ? routeProgress / nRoute * 100 : 100) * 10) / 10;
+  if (progressPct !== lastProgressPct) {
+    lastProgressPct = progressPct;
+    progressEl.style.width = `${progressPct}%`;
+  }
 }
 
 function showFinalResult() {
@@ -587,23 +669,26 @@ renderer.setAnimationLoop(() => {
         stateEl.textContent = 'DELIVERED';
       }
     }
+    updateCourier();
   }
-  updateCourier();
   if (follow && previousFollowPoint) {
     const target = getFollowPoint();
-    const delta = new THREE.Vector3().subVectors(target, previousFollowPoint);
-    controls.target.add(delta);
-    camera.position.add(delta);
-    previousFollowPoint.copy(target);
-  }
-  controls.update();
-  if (follow && rival) {
-    const distance = followDistance();
-    cameraOffset.subVectors(camera.position, controls.target);
-    if (cameraOffset.lengthSq() < distance * distance) {
-      camera.position.copy(controls.target).add(cameraOffset.setLength(distance));
+    const smooth = 1 - Math.exp(-6 * dt);
+    followDelta.subVectors(target, previousFollowPoint).multiplyScalar(smooth);
+    controls.target.add(followDelta);
+    camera.position.add(followDelta);
+    previousFollowPoint.add(followDelta);
+    if (rival) {
+      const desiredDist = followDistance();
+      cameraOffset.subVectors(camera.position, controls.target);
+      const currentDist = cameraOffset.length();
+      if (currentDist > 0.01) {
+        const nextDist = currentDist + (desiredDist - currentDist) * (1 - Math.exp(-4 * dt));
+        camera.position.copy(controls.target).addScaledVector(cameraOffset, nextDist / currentDist);
+      }
     }
   }
+  controls.update();
   renderer.render(scene, camera);
 });
 </script>

@@ -54,6 +54,24 @@ class Router:
     def cost(self, start, goal):
         return self._cost(tuple(start), tuple(goal))
 
+    def with_fleet(self, *, fleet_size=None, vehicle_capacity=None):
+        """Return a shallow router copy with customized fleet size and/or vehicle capacity."""
+        clone = object.__new__(Router)
+        clone.city = self.city
+        clone.metadata = self.metadata
+        clone.slip_probability = self.slip_probability
+        clone._cost = self._cost
+        settings = dict(self.settings)
+        if fleet_size is not None:
+            fleet_size = int(fleet_size)
+            base_caps = self.settings['vehicle_capabilities']
+            settings['fleet_size'] = fleet_size
+            settings['vehicle_capabilities'] = [base_caps[i % len(base_caps)] for i in range(fleet_size)]
+        if vehicle_capacity is not None:
+            settings['vehicle_capacity'] = int(vehicle_capacity)
+        clone.settings = settings
+        return clone
+
     def risk_multipliers(self, probabilities):
         """Apply the configured lambda by corridor to road cells."""
         probabilities = np.asarray(probabilities, dtype=float)
