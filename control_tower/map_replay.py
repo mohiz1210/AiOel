@@ -23,4 +23,5 @@ def show_map(city, *, trip=None, destination=None, message=''):
     }
     template = Path(__file__).with_suffix('.html').read_text(encoding='utf-8')
     page = template.replace('__MAP_DATA__', json.dumps(payload).replace('<', '\\u003c'))
-    st.iframe(page, alt='Control Tower city map and movement controls', tab_index=0)
+    scene = Path(__file__).with_name('city_scene.js').read_text(encoding='utf-8')
+    st.iframe(page.replace('__CITY_SCENE__', scene), alt='Control Tower 3D city replay', tab_index=0)

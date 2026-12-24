@@ -19,7 +19,15 @@
     button:disabled { opacity: .55; cursor: default; }
     button:focus-visible, input:focus-visible { outline: 2px solid #175bea; outline-offset: 2px; }
     #play { background: #573623; color: white; border-color: #573623; min-width: 64px; }
-    canvas { display: block; width: 100%; height: min(440px, 96vw); background: #efebe6; border-radius: 8px; }
+    .viewport { position: relative; height: min(500px, 103vw); overflow: hidden;
+                border-radius: 8px; background: #efebe6; }
+    canvas { display: block; width: 100%; height: 100%; }
+    #city { cursor: grab; }
+    #city:active { cursor: grabbing; }
+    .car-tag { position: absolute; top: 0; left: 0; display: grid; place-items: center;
+               border: 2px solid #fff; border-radius: 50%; width: 24px; height: 24px;
+               color: #fff; font-size: 12px; font-weight: 700; font-style: normal; pointer-events: none; }
+    #map-help { color: #66574d; font-size: 12px; margin: 6px 0 0; }
     .controls { margin: 10px 0 6px; gap: 6px 9px; }
     input[type="range"] { flex: 1; min-width: 75px; margin: 0 2px; accent-color: #573623; }
     #step { font-variant-numeric: tabular-nums; font-size: 12px; white-space: nowrap; }
@@ -36,7 +44,13 @@
       <h1 id="title">City map</h1>
       <button id="zoom" type="button" hidden>Full city</button>
     </header>
-    <canvas id="map" role="img" aria-labelledby="title" aria-describedby="positions"></canvas>
+    <div class="viewport">
+      <canvas id="map" role="img" aria-labelledby="title" aria-describedby="positions"></canvas>
+      <canvas id="city" role="img" aria-labelledby="title" aria-describedby="positions" hidden></canvas>
+      <span class="car-tag" aria-hidden="true" hidden>V</span>
+      <span class="car-tag" aria-hidden="true" hidden>R</span>
+    </div>
+    <p id="map-help">Loading the 3D city…</p>
     <div class="controls" id="controls" hidden>
       <button id="play" type="button">Play</button>
       <button id="restart" type="button">Restart</button>
@@ -47,8 +61,14 @@
     <div class="legend" id="legend"></div>
     <p class="credit" id="credit"></p>
   </main>
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+                "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}
+  </script>
   <script type="application/json" id="replay-data">__MAP_DATA__</script>
   <script>
+    __CITY_SCENE__
+
     const {grid, depot, destination, frames, vehicle, outcome, message, stamp, colors} =
       JSON.parse(document.getElementById('replay-data').textContent);
     const [vehicleColor, rivalColor] = colors;
@@ -67,6 +87,8 @@
     let step = 0;
     let timer = null;
     let fullCity = !frames.length;
+    let city = null;
+    let interacted = false;
 
     const cityBounds = [0, 0, grid.length, grid[0].length];
     const tripPoints = frames.flat().filter(Boolean);
@@ -192,8 +214,9 @@
       }
     }
 
-    function render() {
-      draw();
+    function render(smooth = false) {
+      if (city) city.setFrame(step, smooth);
+      else draw();
       if (!frames.length) return;
       const [courier, rival] = frames[step];
       timeline.value = step;
@@ -214,7 +237,7 @@
       play.textContent = 'Pause';
       timer = setInterval(() => {
         step += 1;
-        render();
+        render(true);
         if (step === last) pause();
       }, 360);
     }
@@ -238,18 +261,54 @@
       zoom.hidden = false;
       timeline.max = last;
       timeline.disabled = play.disabled = byId('restart').disabled = last === 0;
-      play.addEventListener('click', () => timer === null ? start() : pause());
-      byId('restart').addEventListener('click', () => { step = 0; pause(); render(); });
-      timeline.addEventListener('input', () => { step = Number(timeline.value); pause(); render(); });
+      play.addEventListener('click', () => {
+        interacted = true;
+        if (timer === null) start();
+        else { pause(); render(); }
+      });
+      byId('restart').addEventListener('click', () => { interacted = true; step = 0; pause(); render(); });
+      timeline.addEventListener('input', () => {
+        interacted = true;
+        step = Number(timeline.value);
+        pause();
+        render();
+      });
       zoom.addEventListener('click', () => {
         fullCity = !fullCity;
         zoom.textContent = fullCity ? 'Focus on trip' : 'Full city';
-        draw();
+        if (city) city.frameCamera(fullCity ? cityBounds : tripBounds);
+        else draw();
       });
     }
     new ResizeObserver(draw).observe(canvas);
-    if (last && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) start();
-    else render();
+    render();
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let loadTimeout;
+    const modules = Promise.all([import('three'), import('three/addons/controls/OrbitControls.js')]);
+    const deadline = new Promise((_, reject) => {
+      loadTimeout = setTimeout(() => reject(new Error('Three.js loading timed out')), 8000);
+    });
+    Promise.race([modules, deadline]).then(([THREE, {OrbitControls}]) => {
+      const view = byId('city');
+      view.hidden = false;
+      city = createCity(THREE, OrbitControls, {
+        view, grid, depot, destination, frames, colors, terrain,
+        tags: document.querySelectorAll('.car-tag'),
+        bounds: fullCity ? cityBounds : tripBounds,
+      });
+      canvas.hidden = true;
+      byId('title').textContent = frames.length ? '3D city replay' : '3D city map';
+      byId('map-help').textContent = 'Drag to rotate · Scroll or pinch to zoom';
+    }).catch(() => {
+      byId('city').hidden = true;
+      document.querySelectorAll('.car-tag').forEach(tag => { tag.hidden = true; });
+      byId('map-help').textContent = '3D unavailable · Showing the 2D map';
+    }).finally(() => {
+      clearTimeout(loadTimeout);
+      render();
+      if (last && !reducedMotion && !interacted) start();
+    });
   </script>
 </body>
 </html>
