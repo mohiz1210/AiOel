@@ -60,9 +60,10 @@ def _travel(router, start, goal, *, slot, risk, blocked, rival, seed):
     path = [start]
     opponent = rival
     rival_path = [opponent] if opponent is not None else []
+    frames = [(position, opponent)]
 
     def finished(status):
-        return float(total), status, replans, tuple(path), opponent, tuple(rival_path)
+        return float(total), status, replans, tuple(path), opponent, tuple(rival_path), tuple(frames)
 
     if rival is not None and position == rival:
         return finished('Intercepted')
@@ -76,6 +77,7 @@ def _travel(router, start, goal, *, slot, risk, blocked, rival, seed):
         # Opponent positions are kept in the active component when roads close.
         if opponent is not None and model.cell(opponent) not in model.component:
             opponent = None
+            frames.append((position, opponent))
         chase = RivalGame(model, kind='interceptor') if opponent is not None else None
         state = model.initial
         slipped = False
@@ -99,11 +101,14 @@ def _travel(router, start, goal, *, slot, risk, blocked, rival, seed):
             path.extend(points)
             position = model.point(destination[0])
             phase = destination[2]
-            if opponent is not None and opponent in points:
-                return finished('Intercepted')
+            for point in points:
+                frames.append((point, opponent))
+                if point == opponent:
+                    return finished('Intercepted')
             if opponent is not None and position != goal:
                 opponent = model.point(chase.rival_reply(destination, model.cell(opponent)))
                 rival_path.append(opponent)
+                frames.append((position, opponent))
                 if opponent == position:
                     return finished('Intercepted')
             state = destination
@@ -200,7 +205,7 @@ def simulate_day(router, seed, configuration='C2', *, disruptions=True, risk_mod
                     nearest = sorted(candidates, key=lambda point: (
                         sum(abs(a - b) for a, b in zip(start, point)), point))
                     opponent = next(point for point in nearest if point != start)
-                cost, status, replans, path, opponent, rival_path = _travel(
+                cost, status, replans, path, opponent, rival_path, frames = _travel(
                     router, start, location, slot=slot, risk=multiplier, blocked=tuple(blocked),
                     rival=opponent, seed=seed * 100_000 + slot * 1000 + vehicle * 50 + drops[0].id,
                 )
@@ -214,6 +219,7 @@ def simulate_day(router, seed, configuration='C2', *, disruptions=True, risk_mod
                                        'Status': status, 'Travel cost': cost if index == 0 else 0,
                                        'Replans': replans if index == 0 else 0, 'Route': path if index == 0 else (),
                                        'Rival route': rival_path if index == 0 else (),
+                                       'Replay': frames if index == 0 else (),
                                        'Team': STAMP})
                     outstanding.pop(parcel.id)
     return Day(tuple(parcels), tuple(deliveries), tuple(changes), interceptions)

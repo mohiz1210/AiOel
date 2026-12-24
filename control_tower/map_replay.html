@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Control Tower city replay</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; font: 14px system-ui, sans-serif; color: #30241c; }
+    main { border: 1px solid #ded4ca; border-radius: 12px; padding: 12px; background: #fffdfa; }
+    header, .controls, .legend, .positions {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+    }
+    header { justify-content: space-between; margin-bottom: 8px; }
+    h1 { font-size: 16px; margin: 0; }
+    button { background: #fff; border: 1px solid #b9aa9c; border-radius: 6px; padding: 5px 9px;
+             font: inherit; color: inherit; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: default; }
+    button:focus-visible, input:focus-visible { outline: 2px solid #175bea; outline-offset: 2px; }
+    #play { background: #573623; color: white; border-color: #573623; min-width: 64px; }
+    canvas { display: block; width: 100%; height: min(440px, 96vw); background: #efebe6; border-radius: 8px; }
+    .controls { margin: 10px 0 6px; gap: 6px 9px; }
+    input[type="range"] { flex: 1; min-width: 75px; margin: 0 2px; accent-color: #573623; }
+    #step { font-variant-numeric: tabular-nums; font-size: 12px; white-space: nowrap; }
+    .positions { min-height: 20px; font-weight: 600; }
+    .legend { margin-top: 7px; font-size: 12px; gap: 4px 12px; }
+    .legend span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .swatch { border: 1px solid #796e62; width: 11px; height: 11px; border-radius: 2px; }
+    .credit { color: #66574d; font-size: 11px; margin: 8px 0 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1 id="title">City map</h1>
+      <button id="zoom" type="button" hidden>Full city</button>
+    </header>
+    <canvas id="map" role="img" aria-labelledby="title" aria-describedby="positions"></canvas>
+    <div class="controls" id="controls" hidden>
+      <button id="play" type="button">Play</button>
+      <button id="restart" type="button">Restart</button>
+      <input id="timeline" type="range" min="0" max="0" value="0" aria-label="Replay step">
+      <span id="step"></span>
+    </div>
+    <div class="positions" id="positions"></div>
+    <div class="legend" id="legend"></div>
+    <p class="credit" id="credit"></p>
+  </main>
+  <script type="application/json" id="replay-data">__MAP_DATA__</script>
+  <script>
+    const {grid, depot, destination, frames, vehicle, outcome, message, stamp, colors} =
+      JSON.parse(document.getElementById('replay-data').textContent);
+    const [vehicleColor, rivalColor] = colors;
+    const terrain = [
+      ['Wall', '#8c8984'], ['Road', '#292725'], ['Grass', '#b7c7a7'],
+      ['Mud', '#c8ac95'], ['Water', '#b4d1dc'],
+    ];
+    const byId = id => document.getElementById(id);
+    const canvas = byId('map');
+    const ctx = canvas.getContext('2d');
+    const play = byId('play');
+    const zoom = byId('zoom');
+    const timeline = byId('timeline');
+    const positions = byId('positions');
+    const last = Math.max(0, frames.length - 1);
+    let step = 0;
+    let timer = null;
+    let fullCity = !frames.length;
+
+    const cityBounds = [0, 0, grid.length, grid[0].length];
+    const tripPoints = frames.flat().filter(Boolean);
+    if (destination) tripPoints.push(destination);
+
+    function paddedRange(values, limit) {
+      const first = Math.min(...values);
+      const end = Math.max(...values) + 1;
+      const size = Math.min(limit, Math.max(10, end - first + 6));
+      const start = Math.max(0, Math.min(limit - size, Math.floor((first + end - size) / 2)));
+      return [start, start + size];
+    }
+
+    let tripBounds = cityBounds;
+    if (tripPoints.length) {
+      const [top, bottom] = paddedRange(tripPoints.map(point => point[0]), grid.length);
+      const [left, right] = paddedRange(tripPoints.map(point => point[1]), grid[0].length);
+      tripBounds = [top, left, bottom, right];
+    }
+
+    function draw() {
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (!width || !height) return;
+      const scale = window.devicePixelRatio || 1;
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      const [top, left, bottom, right] = fullCity ? cityBounds : tripBounds;
+      const size = Math.min((width - 32) / (right - left), (height - 32) / (bottom - top));
+      const startX = (width - (right - left) * size) / 2;
+      const startY = (height - (bottom - top) * size) / 2;
+      const center = ([row, column]) => [
+        startX + (column - left + .5) * size, startY + (row - top + .5) * size,
+      ];
+
+      for (let row = top; row < bottom; row++) {
+        for (let column = left; column < right; column++) {
+          const [x, y] = center([row, column]);
+          ctx.fillStyle = terrain[grid[row][column] + 1][1];
+          ctx.fillRect(x - size / 2, y - size / 2, size, size);
+        }
+      }
+      ctx.strokeStyle = 'rgba(255, 255, 255, .16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let row = 0; row <= bottom - top; row++) {
+        ctx.moveTo(startX, startY + row * size);
+        ctx.lineTo(width - startX, startY + row * size);
+      }
+      for (let column = 0; column <= right - left; column++) {
+        ctx.moveTo(startX + column * size, startY);
+        ctx.lineTo(startX + column * size, height - startY);
+      }
+      ctx.stroke();
+
+      function landmark(point, color, diamond) {
+        if (!point || point[0] < top || point[0] >= bottom || point[1] < left || point[1] >= right) return;
+        const [x, y] = center(point);
+        const radius = Math.min(10, size * .39);
+        ctx.save();
+        ctx.translate(x, y);
+        if (diamond) ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = color;
+        ctx.strokeStyle = '#34261d';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(-radius, -radius, 2 * radius, 2 * radius);
+        ctx.strokeRect(-radius, -radius, 2 * radius, 2 * radius);
+        ctx.restore();
+      }
+
+      function trail(actor, color) {
+        ctx.beginPath();
+        let connected = false;
+        for (let index = 0; index <= step; index++) {
+          const point = frames[index][actor];
+          if (point) {
+            const [x, y] = center(point);
+            if (connected) ctx.lineTo(x, y);
+            else ctx.moveTo(x, y);
+          }
+          connected = Boolean(point);
+        }
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = actor === 0 ? 3 : 2.5;
+        ctx.strokeStyle = color;
+        ctx.setLineDash(actor === 0 ? [] : [4, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      function marker(point, color, label, offset) {
+        if (!point) return;
+        const [x, y] = center(point);
+        const radius = Math.max(8, Math.min(14, size * .48));
+        ctx.beginPath();
+        ctx.arc(x + offset, y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, x + offset, y);
+      }
+
+      if (frames.length) {
+        trail(0, vehicleColor);
+        trail(1, rivalColor);
+      }
+      landmark(depot, '#fff', false);
+      landmark(destination, '#ffcf65', true);
+      if (frames.length) {
+        const [courier, rival] = frames[step];
+        const near = rival && Math.hypot(courier[0] - rival[0], courier[1] - rival[1]) * size < 20;
+        const offset = near ? (courier[1] <= rival[1] ? 9 : -9) : 0;
+        marker(courier, vehicleColor, 'V', -offset);
+        marker(rival, rivalColor, 'R', offset);
+      }
+    }
+
+    function render() {
+      draw();
+      if (!frames.length) return;
+      const [courier, rival] = frames[step];
+      timeline.value = step;
+      byId('step').textContent = `Step ${step} / ${last}`;
+      positions.textContent = `Vehicle ${vehicle} (${courier.join(', ')}) · Rival ${rival ? `(${rival.join(', ')})` : 'inactive'}`;
+      if (step === last) positions.textContent += ` · ${outcome}`;
+    }
+
+    function pause() {
+      clearInterval(timer);
+      timer = null;
+      play.textContent = step === last ? 'Replay' : 'Play';
+    }
+
+    function start() {
+      if (step === last) step = 0;
+      render();
+      play.textContent = 'Pause';
+      timer = setInterval(() => {
+        step += 1;
+        render();
+        if (step === last) pause();
+      }, 360);
+    }
+
+    for (const [label, color] of [
+      ...(frames.length ? [[`Vehicle ${vehicle}`, vehicleColor], ['Rival', rivalColor], ['Stop', '#ffcf65']] : []),
+      ['Depot', '#fff'], ...terrain,
+    ]) {
+      const item = document.createElement('span');
+      const swatch = document.createElement('i');
+      swatch.className = 'swatch';
+      swatch.style.background = color;
+      item.append(swatch, label);
+      byId('legend').append(item);
+    }
+    byId('credit').textContent = stamp;
+    positions.textContent = message;
+    if (frames.length) {
+      byId('title').textContent = 'City replay';
+      byId('controls').hidden = false;
+      zoom.hidden = false;
+      timeline.max = last;
+      timeline.disabled = play.disabled = byId('restart').disabled = last === 0;
+      play.addEventListener('click', () => timer === null ? start() : pause());
+      byId('restart').addEventListener('click', () => { step = 0; pause(); render(); });
+      timeline.addEventListener('input', () => { step = Number(timeline.value); pause(); render(); });
+      zoom.addEventListener('click', () => {
+        fullCity = !fullCity;
+        zoom.textContent = fullCity ? 'Focus on trip' : 'Full city';
+        draw();
+      });
+    }
+    new ResizeObserver(draw).observe(canvas);
+    if (last && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) start();
+    else render();
+  </script>
+</body>
+</html>

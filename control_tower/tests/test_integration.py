@@ -62,6 +62,27 @@ def test_day_reacts_to_every_generated_event(router):
     assert len({row['Parcel'] for row in day.deliveries}) == len(day.deliveries)
     assert 0 < day.metrics()['On-time rate'] <= 1
     assert sum(row['Replans'] for row in day.deliveries) > 0
+    replays = [row for row in day.deliveries if row['Replay']]
+    assert replays
+    rival_moves = 0
+    for row in replays:
+        frames = row['Replay']
+        assert frames[0][0] == row['Route'][0]
+        for courier, rival in frames:
+            for r, c in filter(None, (courier, rival)):
+                assert 0 <= r < router.city.height and 0 <= c < router.city.width
+                assert router.city.grid[r, c] >= 0
+        for (courier, rival), (next_courier, next_rival) in zip(frames, frames[1:]):
+            if courier != next_courier:
+                assert rival == next_rival
+                assert sum(abs(a - b) for a, b in zip(courier, next_courier)) == 1
+            if rival and next_rival and rival != next_rival:
+                assert courier == next_courier
+                assert sum(abs(a - b) for a, b in zip(rival, next_rival)) == 1
+                rival_moves += 1
+        if row['Status'] == 'Intercepted':
+            assert frames[-1][0] == frames[-1][1]
+    assert rival_moves > 0
 
 
 def test_dispatcher_validates_before_execution(router):

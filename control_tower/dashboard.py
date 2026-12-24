@@ -5,45 +5,18 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from control_tower import dispatcher
+from control_tower.map_replay import show_map
 from control_tower.risk import DelayModel
 from control_tower.routing import Router
 from control_tower.scheduling import FleetProblem, generate_parcels
 from control_tower.simulation import simulate_day
 from hf_dispatch import token as hf_token
 from team import STAMP
-from ui.map_palette import COURIER_COLOR, RIVAL_COLOR, TERRAIN_COLORS
 
 
 @st.cache_resource(show_spinner=False)
 def project_router():
     return Router()
-
-
-def show_map(router, paths=(), rivals=()):
-    city = router.city
-    scale = [(edge / 5, TERRAIN_COLORS[kind]) for kind in range(-1, 4) for edge in (kind + 1, kind + 2)]
-    fig = go.Figure(go.Heatmap(z=city.grid, zmin=-1.5, zmax=3.5, colorscale=scale,
-                              colorbar={'tickvals': [-1, 0, 1, 2, 3],
-                                        'ticktext': ['Wall', 'Road', 'Grass', 'Mud', 'Water']}))
-    for vehicle, path in paths:
-        if path:
-            rows, columns = zip(*path)
-            fig.add_scatter(x=columns, y=rows, mode='lines+markers' if len(path) < 3 else 'lines',
-                            name=f'Vehicle {vehicle}', line={'width': 3, 'color': COURIER_COLOR})
-    for index, path in enumerate(rivals):
-        rows, columns = zip(*path)
-        fig.add_scatter(x=columns, y=rows, mode='lines+markers' if len(path) < 3 else 'lines',
-                        legendgroup='rival', showlegend=index == 0, name='Rival',
-                        line={'width': 3, 'color': RIVAL_COLOR, 'dash': 'dash'})
-    fig.add_scatter(x=[city.start[1]], y=[city.start[0]], mode='markers', name='Depot',
-                    marker={'symbol': 'square', 'size': 10, 'color': 'white', 'line': {'width': 2}})
-    fig.update_xaxes(title='Column')
-    fig.update_yaxes(title='Row', autorange='reversed', scaleanchor='x')
-    fig.update_layout(height=485, margin={'t': 15, 'b': 55, 'l': 20, 'r': 20},
-                      legend={'orientation': 'h'})
-    fig.add_annotation(text=STAMP, xref='paper', yref='paper', x=.5, y=-.16, showarrow=False,
-                       font={'size': 10})
-    st.plotly_chart(fig, width='stretch', config={'modeBarButtonsToRemove': ['toImage']})
 
 
 def show_network(model):
@@ -84,42 +57,62 @@ def show_control_tower():
 
 
 def operations(router):
-    form, view = st.columns([1, 2])
-    with form, st.form('tower_operations'):
-        seed = st.number_input('Day seed', 0, 10**9, 658)
-        config = st.selectbox('Configuration', ('C0', 'C1', 'C2'), index=2,
-                              format_func={'C0': 'C0 · OEL planning', 'C1': 'C1 · Add scheduling',
-                                           'C2': 'C2 · Add risk-aware routing'}.get)
-        disruptions = st.checkbox('Apply instance disruptions', True)
+    with st.form('tower_operations'):
+        first, second, third = st.columns([1, 2, 1])
+        seed = first.number_input('Day seed', 0, 10**9, 658)
+        config = second.selectbox('Configuration', ('C0', 'C1', 'C2'), index=2,
+                                  format_func={'C0': 'C0 · OEL planning', 'C1': 'C1 · Add scheduling',
+                                               'C2': 'C2 · Add risk-aware routing'}.get)
+        disruptions = third.checkbox('Apply instance disruptions', True)
         run = st.form_submit_button('Run day', type='primary')
-    with view:
-        if run:
-            st.session_state.pop('tower_day', None)
-            try:
-                with st.spinner('Scheduling and routing the fleet…'):
-                    st.session_state.tower_day = simulate_day(router, seed, config, disruptions=disruptions)
-            except (ValueError, ImportError) as error:
-                st.error(str(error))
-        result = st.session_state.get('tower_day')
-        if result is None:
-            show_map(router)
-        else:
-            for col, (key, value) in zip(st.columns(3), result.metrics().items()):
-                col.metric(key, f'{value:.1%}' if key == 'On-time rate' else f'{value:g}')
-            slots = sorted({row['Slot'] for row in result.deliveries})
-            selected = st.selectbox('Map slot', slots) if slots else None
-            rows = [row for row in result.deliveries if row['Slot'] == selected]
-            show_map(router, ((row['Vehicle'], row['Route']) for row in rows),
-                     (row['Rival route'] for row in rows if row['Rival route']))
-    if result is not None:
-        if result.changes:
-            st.subheader('Disruptions and rescheduling')
-            st.dataframe(result.changes, hide_index=True)
-        st.subheader('Parcel outcomes')
-        attempted = {row['Parcel']: {key: value for key, value in row.items() if key not in ('Route', 'Rival route')}
-                     for row in result.deliveries}
-        st.dataframe([attempted.get(parcel.id, {'Parcel': parcel.id, 'Status': 'Unscheduled', 'Team': STAMP})
-                      for parcel in result.parcels], hide_index=True)
+    if run:
+        for key in ('tower_day', 'tower_map_slot'):
+            st.session_state.pop(key, None)
+        try:
+            with st.spinner('Scheduling and routing the fleet…'):
+                st.session_state.tower_day = simulate_day(router, seed, config, disruptions=disruptions)
+        except (ValueError, ImportError) as error:
+            st.error(str(error))
+    result = st.session_state.get('tower_day')
+    if result is None:
+        show_map(router.city, message='Run a day to replay vehicle and rival movement.')
+        return
+
+    for col, (key, value) in zip(st.columns(3), result.metrics().items()):
+        col.metric(key, f'{value:.1%}' if key == 'On-time rate' else f'{value:g}')
+    trips = {row['Parcel']: row for row in result.deliveries if row.get('Replay')}
+    if trips:
+        # Start with a trip where both actors move so their paths are visible right away.
+        def replay_priority(trip):
+            frames = trip['Replay']
+            vehicle, rival = zip(*frames)
+            has_chase = len(set(vehicle)) > 1 and len(set(rival) - {None}) > 1
+            return has_chase, len(frames)
+
+        slots = sorted({trip['Slot'] for trip in trips.values()})
+        slot_col, trip_col = st.columns([1, 3])
+        first_trip = max(trips.values(), key=replay_priority)
+        slot = slot_col.selectbox('Map slot', slots, index=slots.index(first_trip['Slot']), key='tower_map_slot')
+        in_slot = [key for key, trip in trips.items() if trip['Slot'] == slot]
+        locations = {parcel.id: parcel.location for parcel in result.parcels}
+        default = max(in_slot, key=lambda key: replay_priority(trips[key]))
+        selected = trip_col.selectbox(
+            'Delivery trip', in_slot, index=in_slot.index(default),
+            format_func=lambda key: f"Vehicle {trips[key]['Vehicle']} → {locations[key]}",
+        )
+        show_map(router.city, trip=trips[selected], destination=locations[selected])
+    else:
+        show_map(router.city, message='Run a day again to load movement for the map.' if result.deliveries
+                 else 'No deliveries were attempted for this run.')
+
+    if result.changes:
+        st.subheader('Disruptions and rescheduling')
+        st.dataframe(result.changes, hide_index=True)
+    st.subheader('Parcel outcomes')
+    attempted = {row['Parcel']: {key: value for key, value in row.items()
+                                if key not in ('Route', 'Rival route', 'Replay')} for row in result.deliveries}
+    st.dataframe([attempted.get(parcel.id, {'Parcel': parcel.id, 'Status': 'Unscheduled', 'Team': STAMP})
+                  for parcel in result.parcels], hide_index=True)
 
 
 def scheduling(router):
