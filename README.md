@@ -21,6 +21,8 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ~~~
 
+On Windows, you can also start the app directly with `.\run.bat` (it automatically uses `.venv\Scripts\python.exe` if present, otherwise falls back to `python`).
+
 Open [http://localhost:8501](http://localhost:8501). On macOS/Linux, use `cd AI-OEL` and substitute `./.venv/bin/python` for the Windows executable. For Streamlit Community Cloud, select the `main` branch, `app.py` as the entry point, and Python 3.12. Existing deployments can also use `ui/app.py`.
 
 | Dashboard tab | What to do there |
@@ -53,6 +55,22 @@ The express permit is a **proposed third twist** that waives one action’s rush
 
 The six searches are implemented in `engine.py`. BFS and IDS prioritize shallow solutions, UCS orders by cost so far, DLS applies a depth bound, Greedy selects by the heuristic, and A* combines cost so far with the estimate to the goal. **MST** uses Prim’s algorithm on a graph containing the courier’s current cell and every undelivered stop. Edge weights are relaxed terrain travel costs. The dispatcher also defaults to MST. [Search engine](engine.py) · [Heuristic proof](docs/MODELLING.md)
 
+## Smart City Delivery Control Tower
+
+The **Control Tower** tab (`control_tower/`) extends instance `79d1e83c` into a multi-vehicle fleet operations, scheduling, probabilistic risk, and LLM dispatch workspace built on top of the OEL A* planner and replay engine. See [control_tower/README.md](control_tower/README.md) for full model assumptions.
+
+| Workspace | Features and implementation |
+| --- | --- |
+| **Daily operations** (`control_tower/simulation.py`, `control_tower/dashboard.py`) | Compare **C0** (baseline dispatch), **C1** (CSP scheduling), and **C2** (risk-aware routing) with optional instance disruptions (`depot_outage`, `vehicle_breakdown`, `road_closure`, `rush_parcel`, `rival_swarm`). Supports configurable **Vehicles** (`1–8`), **Vehicle capacity** (`1–6`), and **Rivals** (`1–5`). |
+| **Multi-vehicle & multi-rival 3D replay** (`control_tower/map_replay.py`, `control_tower/city_scene.js`, `control_tower/map_replay.html`) | Defaults to **All vehicles in slot**, rendering every active delivery van (`V1`, `V2`, …) and rival interceptor (`R1`, `R2`, …) moving simultaneously in 3D (with a 2D canvas fallback), distinct colors, lane-offset trails, and live coordinates. Individual trips can also be inspected from the dropdown. |
+| **Fleet scheduling** (`control_tower/scheduling.py`) | Compare **Backtracking with MRV** (and forward checking) against **Min-conflicts** on **Daily** (`parcels_per_day`) or **Stress** (`stress_test_parcels`, 100–150 parcels) loads with configurable fleet size and vehicle capacity. |
+| **Delay risk** (`control_tower/risk.py`) | Fits a Bayesian network from 20,000 simulated operational records and supports selecting **multiple additional delay causes** (instance defaults plus `Road Works`, `Vehicle Fault`, `Signal Failure`, `Wind Gust`, `Driver Fatigue`). Displays the dynamic DAG, fitted CPTs, and compares exact `pgmpy` inference against rejection sampling (1,000 and 100,000 draws). |
+| **Project dispatcher** (`control_tower/dispatcher.py`) | Proposes and validates structured tool calls via Hugging Face Inference Providers before executing them against the Control Tower workflows. |
+
+### 3D Terrain Cost Atlas (`ui/three_scene.py`)
+
+The Route planner and Rival match 3D viewer uses instanced Three.js geometry with distinct shapes and materials for each terrain type—flat asphalt slabs (**Road**), hexagonal turf prisms (**Grass**), tapered mounds (**Mud**), glossy cylinders (**Water**), and tall metallic octagonal pillars (**Wall**)—along with smooth damped follow-camera tracking and throttled hover raycasting.
+
 ## Recorded results
 
 The saved tables and IEEE report use fresh MST measurements for instance 79d1e83c and its 20 seeded perturbations. The report includes screenshots of the live route planner and rival replay. [Algorithm measurements](results/algorithms.csv) · [Weighted example](results/inadmissible_example.json)
@@ -72,6 +90,10 @@ Install Tectonic on PATH to compile the IEEEtran report. The first report build 
 
 # Test the model, searches and artifacts.
 .\.venv\Scripts\python.exe -m pytest -q
+
+# Run Control Tower experiments, compile its report, and run its test suite.
+.\.venv\Scripts\python.exe -m control_tower.experiments --report
+.\.venv\Scripts\python.exe -m pytest -q control_tower/tests
 ~~~
 
 To regenerate the official grid directly with the supplied generator, run the following inside the repository. CMS ID order does not affect the generated instance.
@@ -85,6 +107,9 @@ Pop-Location
 | Path | Contents |
 | --- | --- |
 | [app.py](app.py) / [engine.py](engine.py) | Streamlit dashboard and handwritten search engine |
+| [control_tower/](control_tower/) | Smart City Delivery Control Tower (fleet simulation, CSP scheduling, Bayesian delay risk, 3D city replay, and dispatcher) |
+| [ui/](ui/) | Interactive Three.js terrain-cost atlas, route/action graphs, and palette/styling |
+| [run.bat](run.bat) | Windows launcher script for the Streamlit app |
 | [instance/](instance/) | Official metadata and grid, plus the team’s explicit twist rules |
 | [run_all.py](run_all.py) / [reporting.py](reporting.py) | Experiment runner and publication artifact builder |
 | [results/](results/) | Per-run measurements, map snapshots, ablations, consistency checks, and figures |
