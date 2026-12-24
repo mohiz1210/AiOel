@@ -1,6 +1,5 @@
 """Streamlit entry point for the separate semester-project workflows."""
 
-import os
 
 import plotly.graph_objects as go
 import streamlit as st
@@ -10,6 +9,7 @@ from control_tower.risk import DelayModel
 from control_tower.routing import Router
 from control_tower.scheduling import FleetProblem, generate_parcels
 from control_tower.simulation import simulate_day
+from hf_dispatch import token as hf_token
 from team import STAMP
 from ui.map_palette import COURIER_COLOR, RIVAL_COLOR, TERRAIN_COLORS
 
@@ -176,14 +176,14 @@ def dispatch(router):
     prompt = st.text_area('Request', value='Deliver stop 3 first, then stop 1.', key='tower_prompt', max_chars=1000)
     if st.button('Review tool proposal', type='primary', key='tower_propose'):
         st.session_state.pop('tower_proposal', None)
-        api_key = os.getenv('OPENAI_API_KEY')
+        api_key = hf_token()
         if not api_key:
             try:
-                api_key = st.secrets.get('OPENAI_API_KEY')
+                api_key = st.secrets.get('HF_TOKEN')
             except FileNotFoundError:
                 pass
         if not api_key:
-            st.info('Set OPENAI_API_KEY to enable the project dispatcher.')
+            st.info('Set HF_TOKEN in .env, the server environment, or Streamlit secrets.')
         else:
             try:
                 st.session_state.tower_proposal = (prompt, *dispatcher.propose(router, prompt, api_key))

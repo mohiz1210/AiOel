@@ -1,8 +1,6 @@
 """Convert a natural-language request into validated OEL search arguments."""
-import json
-import os
-
 from engine import ALGORITHMS, DEFAULT_HEURISTIC, HEURISTICS, City, search
+from hf_dispatch import tool_call
 
 
 def validate_proposal(proposal, city):
@@ -22,8 +20,6 @@ def validate_proposal(proposal, city):
 
 
 def propose_route(prompt, city, api_key):
-    from openai import APIError, OpenAI
-
     if not 1 <= len(prompt.strip()) <= 1000:
         raise ValueError('Enter a delivery request up to 1,000 characters.')
     properties = {
@@ -44,23 +40,13 @@ def propose_route(prompt, city, api_key):
         'Only call the tool for a supported route request. Never guess invalid IDs or phases. '
         'If the user requires a particular stop order or a different depot, do not call the tool.'
     )
-    try:
-        with OpenAI(api_key=api_key, timeout=25, max_retries=0) as client:
-            response = client.responses.create(
-                model=os.getenv('OPENAI_MODEL', 'gpt-6.1-terra'), input=prompt.strip(),
-                instructions=instructions, tools=[tool], parallel_tool_calls=False,
-                store=False, max_output_tokens=700, reasoning={'effort': 'none'},
-            )
-    except APIError as error:
-        raise RuntimeError('OpenAI could not process the request. Check the server key and model access.') from error
-    if response.status != 'completed':
-        raise RuntimeError('The model response did not complete.')
-    calls = [item for item in response.output if item.type == 'function_call']
-    if not calls:
+    proposal = tool_call(prompt, instructions, [tool], api_key)
+    if proposal is None:
         return None
-    if len(calls) != 1 or calls[0].name != 'plan_route':
+    name, arguments = proposal
+    if name != 'plan_route':
         raise ValueError('The dispatcher returned an unsupported tool call.')
-    return validate_proposal(json.loads(calls[0].arguments), city)
+    return validate_proposal(arguments, city)
 
 
 def run_proposal(city, proposal, budget):

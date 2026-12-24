@@ -9,7 +9,7 @@ Open the existing Streamlit app and choose **Control Tower**. The extension buil
 | Daily operations | Run C0, C1, or C2 with seed 658. Turn the disruptions checkbox off for a normal day and on for a disrupted day. Select a slot to display its fleet routes. |
 | Fleet scheduling | Compare MRV/backtracking with forward checking and min-conflicts on 50 daily or 125 stress parcels. |
 | Delay risk | Inspect the Bayesian graph and all counted probability tables. Compare exact pgmpy inference against 1,000 or 100,000 attempted draws. |
-| Project dispatcher | Review and validate one proposed tool call before running it. Configure `OPENAI_API_KEY` and, if needed, `OPENAI_MODEL`. |
+| Project dispatcher | Review and validate one proposed tool call before running it. Set `HF_TOKEN` with Inference Providers permission. Optional `HF_MODEL` selects an explicitly free Hugging Face route. |
 
 ## Schedule and model assumptions
 

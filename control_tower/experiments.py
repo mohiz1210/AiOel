@@ -5,7 +5,6 @@ import csv
 from collections import Counter
 from pathlib import Path
 from math import sqrt
-import os
 from random import Random
 
 from control_tower import dispatcher
@@ -14,6 +13,7 @@ from control_tower.routing import Router
 from control_tower.scheduling import FleetProblem, generate_parcels
 from control_tower.simulation import compare_days, confidence
 from rival import RivalGame, WEIGHTS
+from hf_dispatch import token as hf_token
 from team import STAMP
 
 
@@ -166,7 +166,7 @@ def dispatcher_experiments(router, folder, api_key):
         tool = ''
         arguments = {}
         if not api_key:
-            status = 'Skipped: OPENAI_API_KEY unavailable'
+            status = 'Skipped: no Hugging Face token or --skip-llm selected'
         else:
             try:
                 tool, arguments = dispatcher.propose(router, request, api_key)
@@ -207,7 +207,7 @@ def main():
             center, lower, upper = confidence([row[metric] for row in rows if row['Configuration'] == mode])
             summary.append({'Configuration': mode, 'Metric': metric, 'Mean': center, 'Lower': lower, 'Upper': upper})
     write_rows(folder, 'daily_intervals', summary)
-    dispatcher_experiments(router, folder, None if args.skip_llm else os.getenv('OPENAI_API_KEY'))
+    dispatcher_experiments(router, folder, None if args.skip_llm else hf_token())
     print(f'Wrote semester measurements to {folder}.', flush=True)
     if args.report:
         from control_tower.paper import build

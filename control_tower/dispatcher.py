@@ -1,11 +1,9 @@
 """Natural-language tool selection with explicit argument validation."""
 
-import json
-import os
-
 from control_tower.risk import DelayModel
 from control_tower.scheduling import FleetProblem, generate_parcels
 from control_tower.simulation import simulate_day
+from hf_dispatch import tool_call
 
 
 REQUESTS = (
@@ -67,29 +65,19 @@ def validate(router, name, arguments):
 
 
 def propose(router, prompt, api_key):
-    from openai import APIError, OpenAI
-
     if not 1 <= len(prompt.strip()) <= 1000:
         raise ValueError('Enter a dispatcher request of up to 1,000 characters.')
-    try:
-        with OpenAI(api_key=api_key, timeout=25, max_retries=0) as client:
-            response = client.responses.create(
-                model=os.getenv('OPENAI_MODEL', 'gpt-6.1-terra'), input=prompt.strip(),
-                instructions='Select one internal delivery tool. Leave all risk evidence unknown unless stated '
-                             'or implied by an east or west corridor. Preserve an explicitly requested stop order. '
-                             'Do not invent identifiers and do not call a tool for unrelated requests.',
-                tools=tools(router), parallel_tool_calls=False, max_output_tokens=600, store=False,
-            )
-    except APIError as error:
-        raise RuntimeError('Dispatcher request failed. Check API configuration and model access.') from error
-    if response.status != 'completed':
-        raise RuntimeError('The dispatcher did not complete the request.')
-    calls = [item for item in response.output if item.type == 'function_call']
-    if len(calls) != 1:
+    instructions = (
+        'Select one internal delivery tool. Leave all risk evidence unknown unless stated '
+        'or implied by an east or west corridor. Preserve an explicitly requested stop order. '
+        'Do not invent identifiers and do not call a tool for unrelated requests.'
+    )
+    proposal = tool_call(prompt, instructions, tools(router), api_key)
+    if proposal is None:
         raise ValueError('The request did not resolve to exactly one delivery tool.')
-    arguments = json.loads(calls[0].arguments)
-    validate(router, calls[0].name, arguments)
-    return calls[0].name, arguments
+    name, arguments = proposal
+    validate(router, name, arguments)
+    return name, arguments
 
 
 def execute(router, name, arguments):

@@ -302,7 +302,7 @@ def build_artifacts():
         if not all(cms in page.extract_text() for _, cms in MEMBERS):
             raise AssertionError('A report page lost its team identification footer.')
     package = ROOT/'output'/'oel_submission.zip'
-    sources = [ROOT/name for name in ('engine.py', 'app.py', 'rival.py', 'oel_dispatcher.py', 'team.py',
+    sources = [ROOT/name for name in ('engine.py', 'app.py', 'rival.py', 'oel_dispatcher.py', 'hf_dispatch.py', 'team.py',
                'run_all.py', 'reporting.py', 'ui/app.py', '.streamlit/config.toml',
                'ui/three_scene.py', 'ui/route_graph.py', 'ui/action_graph.py', 'ui/fieldbook.css', 'ui/map_palette.py',
                'report_template.tex', 'oel_instance.py', 'requirements.txt', 'README.md', 'AGENTS.md',
@@ -311,6 +311,7 @@ def build_artifacts():
         sources.extend(path for path in (ROOT/directory).rglob('*')
                        if path.is_file() and '__pycache__' not in path.parts
                        and path.suffix not in ('.pyc', '.log'))
+    sources.extend((ROOT/'control_tower').glob('*.py'))
     sources.append(pdf)
     with zipfile.ZipFile(package, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(sources):

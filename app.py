@@ -1,6 +1,5 @@
 """Official-instance Streamlit playground for the CS-370 OEL."""
 import csv
-import os
 import html
 import secrets
 from types import SimpleNamespace
@@ -12,6 +11,7 @@ from engine import ALGORITHMS, DEFAULT_HEURISTIC, ROOT, TERRAINS, City, replay, 
 
 from rival import play_game
 from oel_dispatcher import propose_route, run_proposal
+from hf_dispatch import token as hf_token
 
 from ui.three_scene import show_delivery_scene
 from ui.route_graph import show_route_graph
@@ -362,14 +362,14 @@ with tab_dispatcher:
     dispatch_signature = (payload, prompt.strip(), tuple(budget.items()))
     if st.button('Ask dispatcher', type='primary', key='ask_llm_dispatcher'):
         st.session_state.pop('restored_dispatch', None)
-        key = os.getenv('OPENAI_API_KEY')
+        key = hf_token()
         if not key:
             try:
-                key = st.secrets.get('OPENAI_API_KEY')
+                key = st.secrets.get('HF_TOKEN')
             except FileNotFoundError:
                 pass
         if not key:
-            st.warning('Set OPENAI_API_KEY in Streamlit app secrets or the server environment.')
+            st.warning('Set HF_TOKEN in .env, the server environment, or Streamlit secrets.')
         else:
             try:
                 with st.spinner('Asking the dispatcher to plan the delivery…'):

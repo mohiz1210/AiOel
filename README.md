@@ -34,7 +34,7 @@ The [Control Tower guide](control_tower/README.md) covers the semester project a
 
 Use the Route planner controls to edit terrain prices and toggle wind or rush-hour costs. The app uses the depot, stops, and schedules from instance 79d1e83c.
 
-To enable the dispatcher, set `OPENAI_API_KEY` in the server environment or as a top-level Streamlit secret. `OPENAI_MODEL` overrides the default model, `gpt-6.1-terra`. Try “Visit stops 1 and 3 using A*.” The dispatcher supports stop selection, departure phase, and search settings. Its search finds the visit order within the selected stop set. Keep keys in server configuration. [Streamlit secrets documentation](https://docs.streamlit.io/develop/concepts/connections/secrets-management)
+Set `HF_TOKEN` in the Git-ignored root `.env`, the server environment, or Streamlit secrets. The token needs Hugging Face Inference Providers permission. The dispatcher requests `openrouter/free` by default and allows an explicitly free `HF_MODEL` ending in `:free`. The selected model must be available through Hugging Face and support tool calling. Try “Visit stops 1 and 3 using A*.” [Hugging Face function calling](https://huggingface.co/docs/inference-providers/guides/function-calling)
 
 ## Official instance and search model
 
